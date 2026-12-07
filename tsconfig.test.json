@@ -1,9 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "compilerOptions": {
-    "rootDir": "test",
-    "outDir": ".test-dist",
-    "declaration": false
-  },
-  "include": ["test/**/*.ts"]
-}

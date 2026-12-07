@@ -15,7 +15,7 @@ flowchart LR
     Registry --> Audit
 ```
 
-The layout follows Veyro's separation of on-chain programs and application clients. The qubi registry is in `programs/qubi-registry/`. The TypeScript delivery SDK implements [batch v1](./PROTOCOL.md) in `src/protocol/`. [Veyro protocol repository](https://github.com/veyro-real/veyro-protocol)
+The layout follows Veyro's separation of on-chain programs and application clients. This repository defines the batch v1 wire format and maintains the Rust registry and its TypeScript operator. The delivery SDK and CLI implement batch v1 in their own repository. [Batch v1 wire specification](./PROTOCOL.md) · [Rust registry](../programs/qubi-registry/) · [Registry operator](../scripts/solana/) · [SDK and CLI source](https://github.com/qubi-protocol/sdk) · [Veyro protocol repository](https://github.com/veyro-real/veyro-protocol)
 
 ## Contract interface
 
@@ -56,7 +56,7 @@ The program verifies the canonical PDA, account owner, registry authority, and e
 
 Signers, instruction timing, record sizes, version identifiers, and opaque checkpoint IDs are public. An observer can correlate activity using this information. Dataset completeness, checkpoint selection, and freshness are rules for the application.
 
-The [batch v1 verifier manifest](./solana/batch-v1-verifier.json) pins the published SDK's local audit. For this manifest, `wireSpecDigest` is SHA-256 of the referenced Markdown file and `verifierId` is SHA-256 of the exact manifest file bytes. A local audit uses private witness keys. The manifest describes the application verifier that uses those keys.
+The batch v1 verifier manifest identifies the published `@qubi-protocol/sdk@0.1.2` local audit, which uses private witness keys. For this manifest, `wireSpecDigest` is SHA-256 of the exact wire specification bytes at the commit named in `wireSpecification.url`. The `verifierId` is SHA-256 of the exact manifest file bytes. [Batch v1 verifier manifest](./solana/batch-v1-verifier.json) · [Pinned wire specification](https://github.com/qubi-protocol/protocol/blob/8d22b48962ff0fec45da857053deb7fbf7d97d11/docs/PROTOCOL.md)
 
 ## Build and verify
 
