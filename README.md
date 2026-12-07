@@ -1,4 +1,4 @@
-# qubi protocol
+# qubi — post-quantum zero-knowledge proof protocol
 
 **Post-quantum encrypted delivery, owner-approved recovery, and public commitments to exact deliveries.**
 
