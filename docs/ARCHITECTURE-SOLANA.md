@@ -55,7 +55,20 @@ From the repository root, build and test the exact source using the Cargo lockfi
 ```sh
 cargo test --manifest-path programs/qubi-registry/Cargo.toml --locked
 cargo build-sbf --manifest-path programs/qubi-registry/Cargo.toml --tools-version v1.54 --arch v3 -- --locked
+node programs/qubi-registry/tests/sbf.ts programs/qubi-registry/target/deploy/qubi_registry.so
 ```
+
+The local replay loads the executable into a disposable validator. It checks exact record bytes, pre-funded addresses, duplicate records, invalid versions, and authority checks. The [initial registry source revision](https://github.com/qubi-protocol/protocol/commit/4038d30) builds a 70,576-byte ELF with SHA-256 `c4c0e630c31a05e5bfad8ab2843743660b670030d0e179a01ed781163d381357` using Agave's `cargo-build-sbf` 4.1.0 and platform-tools v1.54.
+
+The TypeScript [registry operator](../scripts/solana/) derives canonical accounts, encodes instructions, and checks ownership and contents when reading records. It ships separately from the npm encryption SDK. With Node 26, read the public Testnet registry for a pinned authority from the repository root.
+
+```sh
+npm ci --prefix scripts/solana
+npm --prefix scripts/solana run --silent registry -- query registry \
+  --cluster testnet --authority 5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm
+```
+
+Use `--help` for version and checkpoint reads and for writing records. Writes default to an unsigned instruction. An authorized operator can supply a local signer file with `--submit --keypair <path>` to send a transaction. The operator checks the Testnet genesis hash before sending or reading public state.
 
 The Testnet program uses the upgradeable loader. Pin the deployed executable hash and review the current upgrade authority before trusting the program. Program rules can change under that authority. Solana's wallet and consensus signatures are part of the separate chain trust model. Use qubi's ML-DSA owner approval and batch digest checks independently. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana post-quantum roadmap](https://solana.com/news/solana-is-going-post-quantum)
 

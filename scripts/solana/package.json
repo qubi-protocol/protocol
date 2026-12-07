@@ -1,0 +1,22 @@
+{
+  "name": "qubi-solana-testnet-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "registry": "node registry.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test registry.test.ts"
+  },
+  "dependencies": {
+    "@solana/kit": "8.6.0",
+    "@solana/rpc-spec-types": "8.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}
