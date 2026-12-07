@@ -13,13 +13,27 @@ An owner approves the exact files and the people allowed to open each one. qubi 
 For example, a company can approve three reports for two departments. A full audit checks that all three reports arrived, that their contents match what the owner approved, and that each report reaches the right department. The company can also post a checkpoint on Solana so an auditor can match the delivery to a public record without putting the reports on-chain.
 
 ```mermaid
-flowchart LR
-    O["Owner approves files and recipients"] --> S["Sender seals the approved batch"]
-    S --> T["Existing storage or transfer"]
-    T --> R["Recipient opens their file"]
-    T --> A["Auditor checks against the approval"]
-    S -. "Optional delivery commitment" .-> C["Public Solana checkpoint"]
-    C --> A
+---
+config:
+  flowchart:
+    nodeSpacing: 24
+    rankSpacing: 28
+---
+flowchart TB
+    O["Owner approves delivery"] --> S("Seal approved batch")
+    S --> T["Existing transport"]
+    S -.-> C["Solana checkpoint"]
+    T --> R(["Recipient opens file"])
+    T --> A(["Audit delivery"])
+    C -.-> A
+    classDef input fill:#172333,stroke:#536b82,color:#e6edf3
+    classDef delivery fill:#0b2c3b,stroke:#4cb4cc,color:#ecfeff
+    classDef optional fill:#172333,stroke:#829ab2,stroke-dasharray:4 3,color:#e6edf3
+    classDef result fill:#123629,stroke:#6ac4a0,color:#ecfdf5
+    class O input
+    class S,T delivery
+    class C optional
+    class R,A result
 ```
 
 Batch v1's full audit uses private witness keys. The public proof research asks how much an auditor can verify with public evidence alone. V14 replays that experiment for one encrypted byte and one recipient. [Security and research scope](SECURITY.md)
