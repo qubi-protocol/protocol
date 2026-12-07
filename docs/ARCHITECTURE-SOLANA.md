@@ -8,23 +8,27 @@ The registry authenticates its publishing authority and checks that each checkpo
 ---
 config:
   sequence:
-    width: 76
-    actorMargin: 16
+    width: 78
+    actorMargin: 12
     height: 42
     diagramMarginX: 8
-    noteFontSize: 14
     messageFontSize: 14
-    mirrorActors: false
+    mirrorActors: true
 ---
 sequenceDiagram
-    participant C as Client
-    participant S as Solana
-    Note over C,S: Publisher signs the writes
-    C->>S: Register version
-    C->>S: Append commitment
-    C->>S: Auditor reads records
-    S-->>C: Finalized state
-    Note over C,S: Verify delivery<br/>and opening off-chain
+    participant P as Publisher
+    participant D as Devnet
+    participant A as Auditor
+    P->>P: Sign writes
+    P->>D: Initialize<br/>registry
+    P->>D: Register<br/>wire version
+    P->>D: Append<br/>commitment
+    A->>A: Pin chain<br/>and program
+    A->>D: Read finalized<br/>accounts
+    D-->>A: Return records
+    A->>A: Check record<br/>and version pins
+    A->>A: Match opening<br/>off-chain
+    A->>A: Verify delivery<br/>off-chain
 ```
 
 The Rust program defines the account and instruction formats. The TypeScript registry package derives addresses, encodes instructions, and decodes records for the operator. Tests check the TypeScript ABI. A disposable validator checks the compiled Rust program. [Rust program](../programs/qubi-registry/) · [TypeScript registry package](../packages/registry/) · [Operator](../scripts/registry.ts) · [Operator tests](../tests/registry.test.ts) · [Local validator replay](../scripts/test-localnet.ts)
