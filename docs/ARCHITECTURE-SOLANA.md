@@ -38,6 +38,8 @@ Give a future registry two narrowly defined records.
 | Protocol version | Format version, hash of the published specification or verifier manifest, activation status | Authorized governance can append a version and mark it deprecated. An existing version always names the same specification. |
 | Delivery checkpoint | Opaque record ID, registered format version, hiding commitment, optional predecessor | The registry records an append-only history. A replacement references the prior record, and clients decide which version they trust. |
 
+Veyro separates its core and SDK packages, on-chain programs, and integration tests. qubi already separates the wire implementation in `src/protocol/` from its public interface in `src/sdk/`. A registry would get its own `programs/qubi-registry/` workspace, a typed client, and integration tests for version authorization, append-only history, and off-chain verification. A version record or program ID must tell a client which verification rules it is using. [Veyro repository structure](https://github.com/veyro-real/veyro-protocol)
+
 Start with a testnet pilot that only proves a commitment was recorded. Require clients to authenticate the public protocol version, the on-chain record, the exact off-chain delivery, and the owner's ML-DSA approval. Measure the cost and the privacy impact before exposing any real customer identifiers. Explicitly decide who may append versions and checkpoints, and how a client rejects a stale or revoked record. A consensus ledger orders records without deciding whether an authorized owner picked the correct file.
 
 ## Where zero-knowledge proof verification fits
