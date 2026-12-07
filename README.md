@@ -74,38 +74,27 @@ The finalized executable at slot `530454164` matched the locally tested 70,576-b
 
 ### Trust paths from ledger and delivery to decision
 
-An auditor starts with independent trust inputs for the chain and publisher, the owner and accepted inventory, and the verifier. A record chosen by an interested sender cannot authenticate its own publisher, authorize its own recipient roster, or pick its own acceptable proof program. The diagram traces where each trust input meets the bytes it authenticates.
+For an anchored delivery, the auditor pins the chain genesis, program and executable hash, and publisher. Separate pins establish the owner's key and inventory scope and the verifier's identity, parameters, and permitted disclosures.
 
 ```mermaid
+---
+config:
+  flowchart:
+    nodeSpacing: 24
+    rankSpacing: 32
+---
 flowchart TB
-    subgraph Pins["Independently authenticated inputs"]
-        P1["Cluster genesis · program and executable hash · publisher"]
-        P2["Owner ML-DSA key · batch ID · epoch · inventory digest"]
-        P3["Verifier identity · parameters · permitted disclosures"]
-    end
-    subgraph Chain["Finalized Solana registry"]
-        R["Authority-derived registry PDA"] --> V["Version PDA: wire digest and verifier ID"]
-        V --> C["Checkpoint PDA: unique record ID and opaque commitment"]
-    end
-    subgraph Delivery["Off-chain exact-byte checks"]
-        E["Canonical encrypted batch"] --> H["Recompute digest and checkpoint opening"]
-        E --> A["Authenticate inventory and policy; verify exact coverage"]
-        A --> K["Every wrap yields a common file key; authenticate and hash body"]
-    end
-    P1 --> R
-    P2 --> A
-    P3 --> K
-    C --> H
-    V --> M["Match hash of pinned spec bytes and verifier manifest"]
-    M --> K
-    H --> D["Application accepts the exact delivery"]
-    K --> D
-    classDef trust fill:#172554,stroke:#93c5fd,color:#eff6ff
-    classDef ledger fill:#082f49,stroke:#22d3ee,color:#ecfeff
-    classDef accept fill:#064e3b,stroke:#6ee7b7,color:#ecfdf5
-    class P1,P2,P3 trust
-    class R,V,C ledger
-    class D accept
+    P["Trust pins"] --> B("Check version and commitment")
+    C["Finalized registry"] --> B
+    F["Batch + opening"] --> B
+    B --> A("Audit approval and recovery")
+    A --> D(["Accept exact batch digest"])
+    classDef input fill:#172333,stroke:#536b82,color:#e6edf3
+    classDef check fill:#0b2c3b,stroke:#4cb4cc,color:#ecfeff
+    classDef pass fill:#123629,stroke:#6ac4a0,color:#ecfdf5
+    class P,C,F input
+    class B,A check
+    class D pass
 ```
 
 `batchDigest = SHA3-384("qubi/batch-artifact/v1\0" || canonicalBatch)` binds the exact encrypted bytes the auditor accepts. The registry instead stores an application-defined 32-byte checkpoint commitment. An auditor recomputes that commitment from the exact delivery and its opening. The version account's 32-byte identifiers in the Devnet manifest use SHA-256 over the pinned spec and manifest file bytes. Keep those three inputs and their framing distinct. [Binary registry interface and anchor verification](docs/ARCHITECTURE-SOLANA.md)
@@ -129,34 +118,46 @@ The full batch audit requires that invariant for every approved item and every r
 ### Registry state machine and replay boundaries
 
 ```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Registry: Initialize with authority signature
-    Registry --> Version: Register an unused nonzero version
-    Version --> Checkpoint: Append an unused record ID
-    note right of Checkpoint
-        A record ID is unique across all versions
-        in the same publisher registry.
-    end note
+---
+config:
+  block:
+    padding: 16
+---
+block-beta
+    columns 2
+    S["Authority signs"] R["Initialize registry"]
+    C["Append checkpoint"] V["Register version"]
+    S --> R
+    R --> V
+    V --> C
+    classDef input fill:#172333,stroke:#536b82,color:#e6edf3
+    classDef write fill:#0b2c3b,stroke:#4cb4cc,color:#ecfeff
+    class S input
+    class R,V,C write
 ```
 
-The graph shows authorized creations. Each writes a separate account. The registry seed is `["registry", authority]`. Version seeds are `["version", registry, u32le(version)]`. Checkpoint seeds are `["checkpoint", registry, recordId]`. The Rust program validates the canonical bump, exact instruction encoding, signer, expected account program owner, exact state, and version scope. The authority funds created records to the rent-exempt minimum. The current program uses Solana's upgradeable loader, so consumers must also pin the executable and account for the upgrade authority. App-level rules still govern freshness, revocation, and omissions from the ledger.
+Each write requires the authority signature and creates a separate account. Versions are nonzero and unique, and a checkpoint record ID is unique across all versions in the same registry. The registry seed is `["registry", authority]`. Version seeds are `["version", registry, u32le(version)]`. Checkpoint seeds are `["checkpoint", registry, recordId]`. The Rust program validates the canonical bump, exact instruction encoding, signer, expected account program owner, exact state, and version scope. The authority funds created records to the rent-exempt minimum. The current program uses Solana's upgradeable loader, so consumers must also pin the executable and account for the upgrade authority. App-level rules still govern freshness, revocation, and omissions from the ledger.
 
 ### Public proof research
 
 ```mermaid
-flowchart LR
-    E["Authenticated enrollment and approval"] --> J["Reconstruct the exact public journal"]
-    C["Literal capsule, wrap, and encrypted body"] --> J
-    P["Recomputed public ML-KEM preprocessing"] --> J
-    J --> V["Pinned RISC Zero 3.1.0 composite verifier"]
-    I["Guest image ID and verifier parameters"] --> V
+flowchart TB
+    E["Public delivery inputs"] --> J("Rebuild exact journal")
+    J --> V("Run pinned verifier")
     R["Archived receipt"] --> V
-    V --> A["Primary accepted"]
-    V --> B["Alternate delivery rejected"]
+    V --> A(["Primary accepted"])
+    V --> B(["Alternate rejected"])
+    classDef input fill:#172333,stroke:#536b82,color:#e6edf3
+    classDef check fill:#0b2c3b,stroke:#4cb4cc,color:#ecfeff
+    classDef pass fill:#123629,stroke:#6ac4a0,color:#ecfdf5
+    classDef reject fill:#392631,stroke:#cc8aa0,color:#fff1f2
+    class E,R input
+    class J,V check
+    class A pass
+    class B reject
 ```
 
-V14 confirms that both archived receipts replay against the same exact synthetic delivery and fail against the alternate valid one. Each recorded `2,130,095` guest cycles and a `3,051,165`-byte receipt. This experiment covers one byte and one recipient. Exact quantum soundness and transcript privacy remain open. The on-chain registry publishes commitments. Proof verification runs off-chain, with a separate security model. [Receipt files, pin set, and replay](research/v14/README.md) · [Threat model](SECURITY.md)
+The replay reconstructs the journal from the authenticated enrollment and approval, the exact capsule, wrap, and encrypted body, and recomputed ML-KEM preprocessing. The RISC Zero 3.1.0 composite verifier pins the guest image ID and verifier parameters. Both archived receipts accept the same exact synthetic delivery and reject the alternate valid one. Each recorded `2,130,095` guest cycles and a `3,051,165`-byte receipt. This experiment covers one byte and one recipient. Exact quantum soundness and transcript privacy remain open. The on-chain registry publishes commitments. Proof verification runs off-chain, with a separate security model. [Receipt files, pin set, and replay](research/v14/README.md) · [Threat model](SECURITY.md)
 
 ## Repository layout
 
