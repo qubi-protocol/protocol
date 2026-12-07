@@ -30,7 +30,12 @@ flowchart LR
 
 ## SDK
 
-The ESM package is `@qubi-protocol/sdk`. Use `npm install @qubi-protocol/sdk` once the package version is available on the registry. From a clone, the same API is available from `./sdk/index.mjs`.
+The ESM package is `@qubi-protocol/sdk`. Use `npm install @qubi-protocol/sdk` once the package version is available on the registry. From a clone, the same API is available from `./sdk/index.mjs`. [npm profile](https://www.npmjs.com/~qubi-protocol) · [GitHub release](https://github.com/qubi-protocol/protocol/releases/tag/v0.1.0)
+
+```sh
+npm install https://github.com/qubi-protocol/protocol/releases/download/v0.1.0/qubi-protocol-sdk-0.1.0.tgz
+npx qubi --help
+```
 
 ```js
 import assert from 'node:assert/strict';
