@@ -16,30 +16,21 @@ npm run replay:v14
 If the locked Rust dependencies are cached, use `npm run replay:v14 -- --offline`. The runner uses a native verifier build. It needs neither a RISC Zero guest toolchain nor a prover. A successful run reports `accepted_primary` and `rejected_alternate` for both `generic` and `grouped`. The clone includes one synthetic approval for each of two valid slots. Each archived receipt covers the same primary slot.
 
 ```mermaid
----
-config:
-  sequence:
-    width: 78
-    actorMargin: 12
-    height: 42
-    diagramMarginX: 8
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
-    participant A as Auditor
-    participant V as Verifier
-    A->>A: Check public pins<br/>and signatures
-    A->>A: Recompute<br/>ML-KEM prep
-    A->>A: Build primary<br/>journal
-    A->>V: Primary journal<br/>and receipt
-    V->>V: Match exact<br/>journal bytes
-    V->>V: Check composite<br/>parameters
-    V->>V: Verify proof<br/>for pinned image
-    V-->>A: Primary accepted
-    A->>A: Build alternate<br/>journal
-    A->>V: Alternate journal<br/>and same receipt
-    V-->>A: Journal mismatch<br/>Alternate rejected
+    participant F as Public archive
+    participant A as Audit host
+    participant V as Native verifier
+    F->>A: Public fixtures, guest ELF, and receipts
+    A->>V: Prepare the pinned raw ML-KEM key
+    V-->>A: Return exact public preprocessing
+    A->>A: Verify signatures and reconstruct the primary journal
+    A->>V: Archived receipt and primary journal
+    V->>V: Match journal bytes, image ID, and composite parameters
+    V->>V: Verify the receipt with developer mode disabled
+    V-->>A: Accept the primary delivery
+    A->>A: Authenticate the alternate fixture and reconstruct its journal
+    A->>V: Same receipt and alternate journal
+    V-->>A: Reject the alternate at journal comparison
 ```
 
 The replay authenticates the ML-DSA-65 enrollment and owner approval with the fixture's public keys. It checks the exact raw ML-KEM-768 key against the fixture pin and independently recomputes 3,488 bytes of public preprocessing. Those bytes are `SHA3-256(ek)` followed by the transposed expanded ML-KEM matrix, packed at 12 bits per coefficient. The replay reconstructs the literal journal using the shared `qubi/v13/` frame namespace. The native verifier checks the exact journal bytes, pinned image and composite parameters with developer mode disabled.

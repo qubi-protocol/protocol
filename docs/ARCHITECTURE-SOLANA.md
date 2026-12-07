@@ -5,30 +5,21 @@ The qubi registry lets an authorized publisher register a wire version and appen
 The registry authenticates its publishing authority and checks that each checkpoint names a registered version. Delivery files, recipient lists, keys, owner approval, and proof verification stay off-chain. The delivery owner and registry publisher serve independent roles. [Batch v1 wire specification](./PROTOCOL.md)
 
 ```mermaid
----
-config:
-  sequence:
-    width: 78
-    actorMargin: 12
-    height: 42
-    diagramMarginX: 8
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant P as Publisher
-    participant D as Devnet
+    participant D as Solana Devnet
     participant A as Auditor
-    P->>P: Sign writes
-    P->>D: Initialize<br/>registry
-    P->>D: Register<br/>wire version
-    P->>D: Append<br/>commitment
-    A->>A: Pin chain<br/>and program
-    A->>D: Read finalized<br/>accounts
-    D-->>A: Return records
-    A->>A: Check record<br/>and version pins
-    A->>A: Match opening<br/>off-chain
-    A->>A: Verify delivery<br/>off-chain
+    participant E as Delivery application
+    P->>D: Initialize the registry with a signed transaction
+    P->>D: Register spec digest and verifier ID
+    P->>D: Append a versioned commitment
+    D->>D: Check signer, PDAs, owners, and version
+    A->>D: Read finalized chain and registry state
+    D-->>A: Genesis, ProgramData, and registry records
+    A->>A: Match executable, authority, and record pins
+    A->>E: Request exact delivery and opening
+    E-->>A: Encrypted bytes and private opening
+    A->>A: Match the commitment and audit the delivery off-chain
 ```
 
 The Rust program defines the account and instruction formats. The TypeScript registry package derives addresses, encodes instructions, and decodes records for the operator. Tests check the TypeScript ABI. A disposable validator checks the compiled Rust program. [Rust program](../programs/qubi-registry/) · [TypeScript registry package](../packages/registry/) · [Operator](../scripts/registry.ts) · [Operator tests](../tests/registry.test.ts) · [Local validator replay](../scripts/test-localnet.ts)

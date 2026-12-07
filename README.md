@@ -13,26 +13,17 @@ An owner approves the exact files and the people allowed to open each one. qubi 
 For example, a company can approve three reports for two departments. A full audit checks that all three reports arrived, that their contents match what the owner approved, and that each report reaches the right department. The company can also post a checkpoint on Solana so an auditor can match the delivery to a public record without putting the reports on-chain.
 
 ```mermaid
----
-config:
-  sequence:
-    width: 68
-    actorMargin: 12
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant O as Owner
     participant S as Sender
+    participant T as Existing storage
     participant R as Recipient
-    O->>S: Approve files
-    S->>S: Seal the batch
-    S->>R: Encrypted delivery
-    R->>R: Open file
+    O->>S: Approve the files and who may open each one
+    S->>S: Encrypt the files and prepare recipient recovery
+    S->>T: Send the encrypted delivery
+    R->>T: Request the delivery
+    T-->>R: Return the encrypted delivery
+    R->>R: Open the approved file
 ```
 
 Batch v1's full audit uses private witness keys. The public proof research asks how much an auditor can verify with public evidence alone. V14 replays that experiment for one encrypted byte and one recipient. [Security and research scope](SECURITY.md)
@@ -53,31 +44,19 @@ The owner signs an inventory commitment and one recipient policy per item. The s
 | Commitments and wire digests | SHA3-384 | Domain-separated preimages and canonical UTF-8 array encodings |
 
 ```mermaid
----
-config:
-  sequence:
-    width: 68
-    actorMargin: 12
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant O as Owner
     participant S as Sender
-    participant A as Auditor
+    participant A as Witness auditor
     participant R as Recipient
-    O->>S: Signed<br/>approval
-    S->>S: Match files<br/>and roster
-    S->>S: Seal files<br/>and slots
-    S->>A: Sealed<br/>batch
-    A->>A: Audit batch
-    A-->>R: Accepted<br/>digest
-    S->>R: Sealed batch
-    R->>R: Open file
+    O->>S: Signed inventory, signed policies, and openings
+    S->>S: Match plaintext digests and exact recovery rosters
+    S->>S: Encapsulate per slot, wrap one file key, seal authenticated body
+    S->>A: Exact encrypted batch
+    A->>A: Check trust pins, coverage, signatures, wraps, and each recovered plaintext
+    A->>R: Authenticated acceptance of the exact batch digest
+    S->>R: Exact encrypted batch
+    R->>R: Check pins, decapsulate, unwrap, and authenticate body
 ```
 
 The wire decoder rejects noncanonical encodings, unknown versions, and other suites. The audit requires a bijection between approved inventory rows and delivered items. It unwraps every required entry, checks that the keys agree, authenticates the encrypted body, and compares the opened bytes with the approved digest. A recipient verifies the accepted batch digest and opens its own slot. [Wire format and acceptance rules](docs/PROTOCOL.md)
@@ -97,7 +76,7 @@ The finalized executable at slot `530454164` matched the locally tested 70,576-b
 
 ## Advanced architecture
 
-Eight sequence diagrams trace the authenticated bytes from owner approval to recovery, finalized registry publication, and public proof replay. Read from top to bottom. Arrows between roles show handoffs. Arrows that return to the same lifeline show local checks and computations.
+Eight sequence diagrams trace the authenticated bytes from owner approval to recovery, finalized registry publication, and public proof replay. Arrows trace handoffs between named roles. Returns to the same lifeline show local checks and computations.
 
 [Approval](#authorize-the-exact-batch) · [Sealing](#seal-the-approved-bytes) · [Witness audit](#audit-completeness-and-recovery) · [Recipient recovery](#open-one-approved-file) · [Registry writes](#registry-state-machine-and-replay-boundaries) · [Anchored audit](#trust-paths-from-ledger-and-delivery-to-decision) · [Public statement](#public-proof-research) · [Receipt replay](#verify-the-archived-v14-receipts)
 
@@ -106,65 +85,43 @@ Eight sequence diagrams trace the authenticated bytes from owner approval to rec
 The application authenticates the owner, batch ID, epoch, and inventory digest through a trusted channel. The owner signs both the inventory commitment and the individual recipient policies. Policy openings use a fresh 32-byte salt and commit to sorted recipient fingerprints in the allowlist domain. The separate inventory salt binds ordered item IDs, plaintext hashes, and policy hashes. Each policy signature binds the suite, batch and item scope, epoch, and allowlist commitment. [Canonical encodings and commitments](docs/PROTOCOL.md#commitments-and-digests)
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant O as Owner
+    participant T as Trusted application
     participant S as Sender
-    O->>O: Check IDs and epoch
-    O->>O: Reject duplicate items<br/>and invalid rosters
-    O->>O: Hash exact plaintext
-    O->>O: Sort item IDs<br/>in ASCII order
-    O->>O: SHA3-384 fingerprint<br/>of each SPKI-DER key
-    O->>O: Salt and commit<br/>to sorted fingerprints
-    O->>O: Sign each item's<br/>scoped policy
-    O->>O: Commit to ID and<br/>content and policy hashes
-    O->>O: Sign inventory<br/>with ML-DSA-65
-    O->>S: Private inventory
-    S->>S: Match owner key<br/>and inventory pins
+    O->>O: Validate batch ID, epoch, unique item IDs, and recipient lists
+    O->>O: Hash exact plaintext and sort item IDs in ascending ASCII
+    O->>O: Fingerprint recipient keys using SHA3-384 over SPKI-DER
+    O->>O: Salt and commit to sorted recipient fingerprints
+    O->>O: Sign each scoped recipient policy with ML-DSA-65
+    O->>O: Commit to ordered item IDs, plaintext hashes, and policy hashes
+    O->>O: Sign the canonical batch inventory
+    O->>T: Provide the signed inventory and its scope
+    T-->>S: Authenticate the owner key, batch scope, and inventory digest
+    O->>S: Provide the private inventory and commitment openings
+    S->>S: Verify signatures and openings against the trusted pins
 ```
 
 ### Seal the approved bytes
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant S as Sender
-    participant C as Crypto
-    S->>S: Verify openings<br/>and exact coverage
-    S->>S: Sample file key<br/>and artifact ID
-    S->>C: Encapsulate per slot
-    C-->>S: 32-byte secret<br/>1,088-byte capsule
-    S->>C: Derive slot wrap key
-    C-->>S: HKDF output
-    S->>C: Wrap common file key
-    C-->>S: 40-byte AES-KW wrap
-    S->>S: Encode header with<br/>ordered slot entries
-    S->>C: Seal body with<br/>header hash as AAD
-    C-->>S: Nonce, body, tag
-    S->>S: Encode signed batch
-    S->>S: Hash exact wire bytes
+    participant C as Local crypto runtime
+    participant T as Delivery transport
+    S->>S: Match exact items, plaintext hashes, and approved rosters
+    S->>S: Sample a fresh file key and artifact ID for each item
+    S->>C: Encapsulate to the ML-KEM-768 key for each approved slot
+    C-->>S: Return a 32-byte shared secret and 1,088-byte capsule
+    S->>C: Derive a slot wrap key with context-bound HKDF-SHA384
+    C-->>S: Return the 32-byte wrap key for the slot
+    S->>C: Wrap the same file key for every approved slot
+    C-->>S: Return a 40-byte AES-256-KW wrap
+    S->>S: Encode the exact header and ordered slot entries
+    S->>C: Seal the body with AES-256-GCM and authenticate the header hash
+    C-->>S: Return nonce, ciphertext, and authentication tag
+    S->>S: Encode the signed batch and hash its canonical bytes
+    S->>T: Send the canonical encrypted batch
 ```
 
 The cryptographic calls in this sequence run locally inside the sender. Each file uses a fresh 32-byte key and 32-byte artifact ID. Each slot derives a 32-byte wrap key. The canonical header binds the suite, artifact ID, policy digest, and ordered fingerprints, capsules, and wraps. The body stores a 12-byte nonce, ciphertext, and 16-byte AES-GCM tag.
@@ -177,34 +134,26 @@ wrapKey_i = HKDF-SHA384(ss_i, salt = artifactId, length = 32,
 ### Audit completeness and recovery
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
-    participant T as Application
-    participant A as Auditor
-    T->>A: Batch and pins
-    T->>A: Private witnesses
-    A->>A: Enforce canonical<br/>wire encoding
-    A->>A: Validate owner,<br/>inventory and scope
-    A->>A: Match pinned digest
-    A->>A: Open inventory<br/>and match all items
-    A->>A: Match signed policies<br/>and exact rosters
-    A->>A: Decapsulate each slot<br/>with its witness key
-    A->>A: Derive wrap keys<br/>and unwrap slots
-    A->>A: Require one file key<br/>across all slots
-    A->>A: Authenticate the body<br/>against header hash
-    A->>A: Match plaintext hash
-    A-->>T: Counts and lengths
+    participant T as Trusted application
+    participant A as Witness auditor
+    participant C as Local crypto runtime
+    T->>A: Provide the exact batch, trust pins, and expected digest
+    T->>A: Provide the private inventory and recipient witness keys
+    A->>A: Enforce the canonical wire version and permitted suite
+    A->>A: Check owner signature, batch scope, and inventory digest
+    A->>A: Recompute the batch digest and compare it with the pin
+    A->>A: Open the inventory and require exactly one match per approved item
+    A->>A: Check each signed policy and its complete recovery roster
+    A->>C: Decapsulate every slot with its matching private witness
+    C-->>A: Return recovered shared secrets for the required slots
+    A->>C: Derive the slot wrap keys and unwrap the file key from each slot
+    C-->>A: Return recovered file keys
+    A->>A: Require the same file key across every slot of the item
+    A->>C: Authenticate and open the body against the exact header hash
+    C-->>A: Return authenticated plaintext
+    A->>A: Match the recovered plaintext hash against the signed approval
+    A-->>T: Return audited item counts and plaintext lengths
 ```
 
 For every approved item, the auditor checks this relation across the exact roster, header, and body.
@@ -215,39 +164,29 @@ P = AES-256-GCM.Open(K_file, nonce, ciphertext, tag, aad = SHA3-384(canonicalHea
 SHA3-384(P) = plaintextDigest in the authenticated inventory opening
 ```
 
-The private inventory opening and recipient witnesses stay inside the controlled audit environment. On success, the application can pass the accepted batch digest to an intended recipient over a trusted channel.
+The witness auditor runs its cryptographic calls locally. The private inventory opening and recipient witnesses stay inside the controlled audit environment. On success, the application can pass the accepted batch digest to an intended recipient over a trusted channel.
 
 ### Open one approved file
 
 The recipient starts with its own ML-KEM-768 private key and an independently accepted batch digest. The sender supplies the sealed batch. The accepted digest comes from the audit authority or a trusted equivalent decision. [Recovery and acceptance rules](docs/PROTOCOL.md#acceptance-conditions)
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
-    participant A as Application
+    participant A as Audit authority
+    participant T as Delivery transport
     participant R as Recipient
-    A->>R: Accepted digest
-    A->>R: Encrypted batch
-    R->>R: Verify owner and<br/>inventory scope
-    R->>R: Match batch digest
-    R->>R: Find item and verify<br/>its signed policy
-    R->>R: Fingerprint own key<br/>to find the slot
-    R->>R: Decapsulate capsule
-    R->>R: Derive slot wrap key
-    R->>R: Authenticate and<br/>unwrap file key
-    R->>R: Verify GCM tag<br/>with header hash
-    R->>R: Release plaintext
+    A-->>R: Provide the independently accepted digest
+    R->>T: Request the exact encrypted batch
+    T-->>R: Return canonical encrypted delivery bytes
+    R->>R: Verify the signed inventory against owner and scope pins
+    R->>R: Recompute the batch digest and match the accepted value
+    R->>R: Select the requested item and authenticate its scoped policy
+    R->>R: Derive the recipient key fingerprint and find its slot
+    R->>R: Decapsulate that slot's actual ML-KEM capsule
+    R->>R: Derive the wrap key with the policy, slot index, and capsule hash
+    R->>R: Authenticate and unwrap the file key with AES-256-KW
+    R->>R: Verify the AES-GCM tag against the exact header hash
+    R->>R: Release plaintext after authentication succeeds
 ```
 
 The accepted digest binds the recipient to the prior full audit. Opening one slot establishes recovery for that recipient. Batch v1 exposes item IDs, sizes, and recipient fingerprints. A later compromise of an addressed static recipient key can expose its captured deliveries. [Security scope](SECURITY.md)
@@ -257,32 +196,24 @@ The accepted digest binds the recipient to the prior full audit. Opening one slo
 Every registry write goes through the pinned program and requires the publishing authority to sign. Each record occupies its own account. Version and checkpoint writes use nonzero versions. Each 32-byte digest or ID field must be nonzero. A checkpoint ID is unique across versions in the same registry. The optional Solana checkpoint lets an auditor check that the publisher recorded a commitment. [Instruction tags, seeds, and exact account layouts](docs/ARCHITECTURE-SOLANA.md#contract-interface)
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant P as Publisher
-    participant G as Registry
-    P->>G: Signed init, tag 00
-    G->>G: Check system payer<br/>and authority PDA
+    participant G as Rust registry
+    participant Y as Solana system program
+    P->>G: Sign the initialize instruction with tag 00
+    G->>G: Check the system payer and derive the authority's registry PDA
+    G->>Y: Fund and allocate the registry account
     G-->>P: Registry created
-    P->>G: Register version, tag 01
-    G->>G: Check nonzero version<br/>and 32-byte fields
-    G->>G: Derive version PDA<br/>with u32 LE version
+    P->>G: Sign the version registration with tag 01
+    G->>G: Check nonzero version, spec digest, and verifier identifier
+    G->>G: Derive the version PDA using the registry and u32 LE version
+    G->>Y: Allocate the separate version record
     G-->>P: Manifest recorded
-    P->>G: Signed append, tag 02
-    G->>G: Check registry,<br/>authority and version
-    G->>G: Derive checkpoint PDA<br/>from registry and ID
-    G->>G: Require unused record<br/>and fund rent
+    P->>G: Sign the checkpoint append with tag 02
+    G->>G: Check the registry authority and exact registered version
+    G->>G: Derive the checkpoint PDA from the registry and record ID
+    G->>G: Require an unused checkpoint ID across versions
+    G->>Y: Fund and allocate the checkpoint account
     G-->>P: Checkpoint recorded
 ```
 
@@ -291,36 +222,25 @@ sequenceDiagram
 Authenticate the chain and publisher independently of the owner and verifier. The auditor joins the finalized registry records to the exact encrypted batch using an authenticated commitment opening, then runs the applicable off-chain verification. [Finalized Devnet deployment](docs/deployments/devnet.json)
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
     participant A as Auditor
     participant D as Devnet RPC
-    A->>D: Read genesis
-    D-->>A: Genesis hash
-    A->>A: Match chain pin
-    A->>D: Read finalized program
-    D-->>A: Program and ProgramData
-    A->>A: Match loader and<br/>upgrade authority
-    A->>A: Hash exact executable
-    A->>A: Derive canonical PDAs
-    A->>D: Read finalized records
-    D-->>A: Registry records
-    A->>A: Check owners, tags<br/>and 40/108/108 bytes
-    A->>A: Match registry,<br/>authority and record IDs
-    A->>A: Match SHA-256 of<br/>spec and manifest
-    A->>A: Open checkpoint<br/>against delivery bytes
-    A->>A: Verify owner approval<br/>and run pinned audit
+    participant T as Trusted application
+    A->>D: Read the Devnet genesis hash
+    D-->>A: Return observed chain identity
+    A->>A: Match the independently authenticated genesis pin
+    A->>D: Read finalized program and ProgramData accounts
+    D-->>A: Return the loader, upgrade authority, and executable
+    A->>A: Verify the program, loader, authority, and executable SHA-256
+    A->>A: Derive canonical registry, version, and checkpoint PDAs
+    A->>D: Read finalized accounts at the derived addresses
+    D-->>A: Return the registry, version, and checkpoint records
+    A->>A: Verify owners, discriminators, and 40/108/108-byte layouts
+    A->>A: Match registry authority, parent registry, version, and record ID
+    A->>A: Hash exact wire specification and verifier manifest bytes
+    T->>A: Provide the exact delivery and private checkpoint opening
+    A->>A: Recompute the commitment and match the finalized checkpoint
+    A->>A: Verify owner approval and run the pinned off-chain audit
 ```
 
 `batchDigest = SHA3-384("qubi/batch-artifact/v1\0" || canonicalBatch)` binds the exact encrypted batch. The checkpoint commitment is an application-defined 32-byte value recomputed over the delivery with its opening. The registered version's two 32-byte identifiers use SHA-256 over the exact pinned wire specification and verifier manifest. A chain record establishes ledger inclusion. Batch approval and recoverability are verified separately. [Anchored delivery verification](docs/ARCHITECTURE-SOLANA.md#auditing-an-anchored-delivery)
@@ -330,31 +250,20 @@ sequenceDiagram
 V14 is an off-chain experiment for one encrypted byte and one recipient. The trust setting below is specific to the archived fixtures. The registry publishes commitments independently.
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
-    participant H as Audit host
-    participant N as Native verifier
-    H->>H: Load public fixture
-    H->>H: Check fields and<br/>exact byte lengths
-    H->>H: Match key pins
-    H->>N: Raw ML-KEM key
-    N->>N: Hash key and<br/>expand matrix
-    N-->>H: 3,488-byte prep
-    H->>H: Match prep, matrix<br/>pins and slot index
-    H->>H: Verify ML-DSA<br/>enrollment and approval
-    H->>H: Frame approval, capsule,<br/>wrap, body and prep
-    H->>H: Build 6,539-byte journal
+    participant F as Public fixture archive
+    participant H as TypeScript audit host
+    participant N as Native Rust verifier
+    H->>F: Load the archived public fixture and trust pins
+    F-->>H: Return enrollment, approvals, and exact delivery fields
+    H->>H: Decode exact wire fields and check public key pins
+    H->>N: Request preprocessing for the raw ML-KEM key
+    N->>N: Hash the public key and expand and pack its matrix
+    N-->>H: Return exactly 3,488 bytes of public preprocessing
+    H->>H: Compare the preprocessing, matrix pins, and slot index
+    H->>H: Verify ML-DSA-65 enrollment and owner approval signatures
+    H->>H: Frame approval payload, capsule, wrap, body, and preprocessing
+    H->>H: Reconstruct the exact 6,539-byte journal
 ```
 
 The fixture supplies trust pins for this synthetic replay. The TypeScript host checks the raw ML-KEM-768 key against its pin and calls the native Rust verifier to recompute public preprocessing. The preprocessing is `SHA3-256(ek)` followed by the expanded transposed ML-KEM matrix packed at 12 bits per coefficient. The host verifies the ML-DSA-65 enrollment and approval signatures. It frames the approval payload with its nested enrollment, capsule, wrap, body, and preprocessing in the archive’s literal `qubi/v13/` namespace. [Replay source](research/v14/replay/replay.ts) · [Public fixtures and inputs](research/v14/README.md#reproduce-the-public-checks)
@@ -362,34 +271,24 @@ The fixture supplies trust pins for this synthetic replay. The TypeScript host c
 ### Verify the archived V14 receipts
 
 ```mermaid
----
-config:
-  sequence:
-    width: 88
-    actorMargin: 22
-    height: 40
-    diagramMarginX: 6
-    messageMargin: 20
-    actorFontSize: 14
-    messageFontSize: 14
-    mirrorActors: true
----
 sequenceDiagram
-    participant H as Audit host
-    participant N as Native verifier
-    H->>N: Request profile
-    N->>N: Derive image ID<br/>from ELF and V1 kernel
-    N-->>H: Verifier identity
-    H->>H: Match pinned profile<br/>and receipt image
-    H->>N: Receipt + primary journal
-    N->>N: Decode receipt and<br/>match literal journal
-    N->>N: Check composite pins<br/>with dev mode disabled
-    N->>N: Verify RISC Zero<br/>guest claim
-    N-->>H: Primary accepted
-    H->>H: Authenticate alternate<br/>and rebuild journal
-    H->>N: Same receipt + alternate
-    N->>N: Detect journal mismatch
-    N-->>H: Alternate rejected
+    participant F as Public receipt archive
+    participant H as TypeScript audit host
+    participant N as Native Rust verifier
+    H->>N: Request the pinned verifier profile
+    N->>N: Derive the guest image ID from the ELF and V1 kernel
+    N-->>H: Return the guest identity and composite parameters
+    F-->>H: Provide the generic and grouped archived receipts
+    H->>H: Match the profile and both receipt image IDs against pins
+    H->>N: Verify the archived receipt against the exact primary journal
+    N->>N: Decode receipt and compare exact journal bytes
+    N->>N: Enforce composite pins with developer mode disabled
+    N->>N: Verify the RISC Zero claim for the pinned guest image
+    N-->>H: Accept the exact primary delivery
+    H->>H: Authenticate the alternate delivery and rebuild its journal
+    H->>N: Check the same receipt against the valid alternate journal
+    N->>N: Detect literal journal mismatch before proof verification
+    N-->>H: Reject the alternate delivery
 ```
 
 The generic and grouped receipts use the same guest image and each verifies for the exact primary delivery. The wrapper authenticates the alternate’s public record and then rejects each archived receipt at the native journal-byte comparison. Both receipts share one witness and publish shape metadata such as section indices, padded trace exponents, assumption receipt shape, and serialized size. Exact quantum soundness still needs a proof-transcript argument for segment continuation, the Keccak assumption, and exact journal binding. Adaptive quantum zero knowledge still needs a simulator for the actual transcript and declared leakage. [Native verifier source](research/v14/replay/src/main.rs) · [Security scope](SECURITY.md#v14-replay)
