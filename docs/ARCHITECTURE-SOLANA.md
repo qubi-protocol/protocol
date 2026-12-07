@@ -1,4 +1,4 @@
-# qubi on Solana Testnet
+# qubi on Solana Devnet
 
 qubi can record a public fingerprint of a private delivery. The Rust registry lets an authority register a protocol version and add a checkpoint under that version. An auditor can check when the checkpoint reached the ledger and compare it with a commitment opened by the application.
 
@@ -11,7 +11,7 @@ flowchart LR
     Delivery --> Recover[Recipient authenticates and opens one file]
     Delivery --> Audit[Auditor runs the pinned off-chain checks]
     Seal --> Commit[Application commits to the exact delivery]
-    Commit --> Registry[Authorized publisher appends a Testnet checkpoint]
+    Commit --> Registry[Authorized publisher appends a Devnet checkpoint]
     Registry --> Audit
 ```
 
@@ -19,7 +19,7 @@ The layout follows Veyro's separation of on-chain programs and application clien
 
 ## Contract interface
 
-Program ID `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`. The deployment target is Solana Testnet with SBPFv3. This program ID is pinned in source. Check the Explorer for the current deployment state. [Testnet program account](https://explorer.solana.com/address/8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL?cluster=testnet) · [SBPFv3 rollout](https://solana.com/upgrades/sbpfv3-programs)
+Program ID `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`. The deployment target is Solana Devnet with SBPFv3. This program ID is pinned in source. [Devnet program account](https://solscan.io/account/8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL?cluster=devnet) · [SBPFv3 activation](https://github.com/anza-xyz/agave/wiki/Feature-Gate-Tracker-Schedule)
 
 | Instruction | Exact instruction bytes | Accounts in order |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ The [batch v1 verifier manifest](./solana/batch-v1-verifier.json) pins the publi
 
 ## Build and verify
 
-From the repository root, build and test the exact source using the Cargo lockfile. Treat the resulting `.so` as the executable to compare against a finalized Testnet program dump.
+From the repository root, build and test the exact source using the Cargo lockfile. Compare the resulting `.so` against a finalized Devnet program dump.
 
 ```sh
 cargo test --manifest-path programs/qubi-registry/Cargo.toml --locked
@@ -60,18 +60,18 @@ node programs/qubi-registry/tests/sbf.ts programs/qubi-registry/target/deploy/qu
 
 The local replay loads the executable into a disposable validator. It checks exact record bytes, pre-funded addresses, duplicate records, invalid versions, and authority checks. The [initial registry source revision](https://github.com/qubi-protocol/protocol/commit/4038d30) builds a 70,576-byte ELF with SHA-256 `c4c0e630c31a05e5bfad8ab2843743660b670030d0e179a01ed781163d381357` using Agave's `cargo-build-sbf` 4.1.0 and platform-tools v1.54.
 
-The TypeScript [registry operator](../scripts/solana/) derives canonical accounts, encodes instructions, and checks ownership and contents when reading records. It ships separately from the npm encryption SDK. With Node 26, read the public Testnet registry for a pinned authority from the repository root.
+The TypeScript [registry operator](../scripts/solana/) derives canonical accounts, encodes instructions, and checks ownership and contents when reading records. It ships separately from the npm encryption SDK. With Node 26, read the public Devnet registry for a pinned authority from the repository root.
 
 ```sh
 npm ci --prefix scripts/solana
 npm --prefix scripts/solana run --silent registry -- query registry \
-  --cluster testnet --authority 5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm
+  --cluster devnet --authority 5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm
 ```
 
-Use `--help` for version and checkpoint reads and for writing records. Writes default to an unsigned instruction. An authorized operator can supply a local signer file with `--submit --keypair <path>` to send a transaction. The operator checks the Testnet genesis hash before sending or reading public state.
+Use `--help` for version and checkpoint reads and for writing records. Writes default to an unsigned instruction. An authorized operator can supply a local signer file with `--submit --keypair <path>` to send a transaction. The operator checks the Devnet genesis hash before sending or reading public state.
 
-The Testnet program uses the upgradeable loader. Pin the deployed executable hash and review the current upgrade authority before trusting the program. Program rules can change under that authority. Solana's wallet and consensus signatures are part of the separate chain trust model. Use qubi's ML-DSA owner approval and batch digest checks independently. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana post-quantum roadmap](https://solana.com/news/solana-is-going-post-quantum)
+The Devnet program uses the upgradeable loader. Pin the deployed executable hash and review the current upgrade authority before trusting the program. Program rules can change under that authority. Solana's wallet and consensus signatures are part of the separate chain trust model. Use qubi's ML-DSA owner approval and batch digest checks independently. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana post-quantum roadmap](https://solana.com/news/solana-is-going-post-quantum)
 
 ## Zero-knowledge receipts
 
-The V14 research replay verifies an off-chain proof for one encrypted byte and one recipient. It binds the proof to the exact archived delivery and rejects a receipt checked against a second delivery. The receipt's exact quantum soundness and transcript privacy remain open. The Testnet registry records commitments and version IDs. An on-chain proof verifier would require a subsequent construction with its own review and tests. [V14 replay](../research/v14/README.md) · [Security scope](../SECURITY.md)
+The V14 research replay verifies an off-chain proof for one encrypted byte and one recipient. It binds the proof to the exact archived delivery and rejects a receipt checked against a second delivery. The receipt's exact quantum soundness and transcript privacy remain open. The Devnet registry records commitments and version IDs. An on-chain proof verifier would require a subsequent construction with its own review and tests. [V14 replay](../research/v14/README.md) · [Security scope](../SECURITY.md)

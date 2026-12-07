@@ -1,5 +1,5 @@
 {
-  "name": "qubi-solana-testnet-tools",
+  "name": "qubi-solana-devnet-tools",
   "version": "0.1.0",
   "private": true,
   "type": "module",

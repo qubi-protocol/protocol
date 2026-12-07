@@ -10,8 +10,8 @@ import {
 import { parseJsonWithBigInts, stringifyJsonWithBigInts } from '@solana/rpc-spec-types';
 import { buildInstruction, canonicalAccount, decodeRecord, PROGRAM_ID, versionBytes, type RegistryQuery, type RegistryWrite } from './abi.ts';
 
-const TESTNET_ENDPOINT = 'https://api.testnet.solana.com/';
-const TESTNET_GENESIS = '4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY';
+const DEVNET_ENDPOINT = 'https://api.devnet.solana.com/';
+const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const commitment = 'confirmed' as const;
 
 const options = {
@@ -23,12 +23,12 @@ const options = {
 
 const usage = `qubi registry operator (Node 26)
 
-  npm run --silent registry -- init --cluster testnet --authority <address>
-  npm run --silent registry -- register --cluster testnet --authority <address> --version <n> --wire-spec-digest <hex> --verifier-id <hex>
-  npm run --silent registry -- append --cluster testnet --authority <address> --version <n> --record-id <hex> --commitment <hex>
-  npm run --silent registry -- query registry --cluster testnet --authority <address>
-  npm run --silent registry -- query version --cluster testnet --authority <address> --version <n>
-  npm run --silent registry -- query checkpoint --cluster testnet --authority <address> --record-id <hex> [--version <n>]
+  npm run --silent registry -- init --cluster devnet --authority <address>
+  npm run --silent registry -- register --cluster devnet --authority <address> --version <n> --wire-spec-digest <hex> --verifier-id <hex>
+  npm run --silent registry -- append --cluster devnet --authority <address> --version <n> --record-id <hex> --commitment <hex>
+  npm run --silent registry -- query registry --cluster devnet --authority <address>
+  npm run --silent registry -- query version --cluster devnet --authority <address> --version <n>
+  npm run --silent registry -- query checkpoint --cluster devnet --authority <address> --record-id <hex> [--version <n>]
 
 Writes print an offline instruction by default. Add --submit --keypair <path> to sign and send.
 Queries read finalized records. A confirmed write may take more time to appear.
@@ -36,11 +36,11 @@ Use --cluster local [--rpc http://127.0.0.1:8899] with a local test validator.
 Only publish digests meant to be public. Every write is visible to the selected cluster.`;
 
 export function selectEndpoint(cluster: string | undefined, endpoint?: string) {
-  if (cluster === 'testnet') {
-    if (endpoint && new URL(endpoint).href !== TESTNET_ENDPOINT) throw new Error('Testnet requires the pinned official RPC endpoint.');
-    return { cluster, url: TESTNET_ENDPOINT } as const;
+  if (cluster === 'devnet') {
+    if (endpoint && new URL(endpoint).href !== DEVNET_ENDPOINT) throw new Error('Devnet requires the pinned official RPC endpoint.');
+    return { cluster, url: DEVNET_ENDPOINT } as const;
   }
-  if (cluster !== 'local') throw new Error('Select --cluster testnet or --cluster local.');
+  if (cluster !== 'local') throw new Error('Select --cluster devnet or --cluster local.');
   const url = new URL(endpoint ?? 'http://127.0.0.1:8899/');
   if (url.protocol !== 'http:' || !['127.0.0.1', '[::1]'].includes(url.hostname)
     || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
@@ -63,9 +63,9 @@ function registryRpc(url: string) {
 
 async function openRpc(endpoint: ReturnType<typeof selectEndpoint>) {
   const rpc = registryRpc(endpoint.url);
-  if (endpoint.cluster === 'testnet') {
+  if (endpoint.cluster === 'devnet') {
     const genesis = await rpc.getGenesisHash().send({ abortSignal: AbortSignal.timeout(12_000) });
-    if (String(genesis) !== TESTNET_GENESIS) throw new Error('The RPC genesis hash differs from the pinned Solana Testnet hash.');
+    if (String(genesis) !== DEVNET_GENESIS) throw new Error('The RPC genesis hash differs from the pinned Solana Devnet hash.');
   }
   return rpc;
 }

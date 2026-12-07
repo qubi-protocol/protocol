@@ -79,20 +79,20 @@ test('rejects wrong owners, executable accounts, malformed tags, and records for
   assert.throws(() => decodeRecord(query, SYSTEM_PROGRAM, dataAccount(data)), /expected registry/);
 });
 
-test('accepts only the pinned Testnet RPC and literal loopback origins', () => {
-  assert.deepEqual(selectEndpoint('testnet'), { cluster: 'testnet', url: 'https://api.testnet.solana.com/' });
+test('accepts only the pinned Devnet RPC and literal loopback origins', () => {
+  assert.deepEqual(selectEndpoint('devnet'), { cluster: 'devnet', url: 'https://api.devnet.solana.com/' });
   assert.equal(selectEndpoint('local', 'http://[::1]:18999').url, 'http://[::1]:18999/');
   assert.throws(() => selectEndpoint(undefined), /Select/);
-  assert.throws(() => selectEndpoint('testnet', 'https://api.mainnet.solana.com'), /pinned/);
-  assert.throws(() => selectEndpoint('devnet'), /Select/);
+  assert.throws(() => selectEndpoint('devnet', 'https://api.mainnet.solana.com'), /pinned/);
+  assert.throws(() => selectEndpoint('testnet'), /Select/);
   for (const unsafe of ['http://192.168.0.1:8899/', 'http://test@127.0.0.1:8899/', 'http://127.0.0.1:8899/remote', 'http://localhost:8899/']) {
     assert.throws(() => selectEndpoint('local', unsafe), /Local RPC/);
   }
 });
 
-test('CLI builds a Testnet instruction offline and requires explicit submission authorization', () => {
+test('CLI builds a Devnet instruction offline and requires explicit submission authorization', () => {
   const path = fileURLToPath(new URL('./registry.ts', import.meta.url));
-  const base = ['init', '--cluster', 'testnet', '--authority', authority];
+  const base = ['init', '--cluster', 'devnet', '--authority', authority];
   const offline = spawnSync(process.execPath, [path, ...base], { encoding: 'utf8' });
   assert.equal(offline.status, 0, offline.stderr);
   const output = JSON.parse(offline.stdout);
