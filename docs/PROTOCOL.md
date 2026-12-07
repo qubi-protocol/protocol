@@ -1,6 +1,6 @@
 # Batch v1 wire format and verification
 
-This specification describes the `sdk/` implementation. The V14 receipt serializes a separate one-recipient research statement. See the [archived experiment](https://github.com/qubi-protocol/protocol/tree/v0.1.2/research/v14).
+This specification defines the batch v1 wire format independently of a language or SDK release. The [TypeScript reference implementation](../src/protocol) applies these rules and the [SDK façade](../src/sdk) exposes its application API. The V14 receipt serializes a separate one-recipient research statement. [Archived experiment](https://github.com/qubi-protocol/protocol/tree/v0.1.2/research/v14)
 
 ## Roles and trust inputs
 

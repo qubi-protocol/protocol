@@ -1,18 +1,31 @@
-# @qubi-protocol/sdk 0.1.2
+# qubi protocol and SDK
 
 The Node.js SDK and `qubi` CLI for post-quantum encrypted file delivery. An owner approves the files and recipients. qubi seals each file once, verifies the delivery with a local audit, and lets each recipient recover their own copy.
 
-**Delivery format:** [qubi batch v1](https://github.com/qubi-protocol/protocol/blob/v0.1.2/docs/PROTOCOL.md) · **Status:** Research alpha · **Runtime:** Node.js 26 or newer
+**Delivery format** [qubi batch v1](docs/PROTOCOL.md) · **Status** Research alpha · **Runtime** Node.js 26 or newer
 
 The installed package uses private witness keys for local audits. Use synthetic data for evaluation. The public zero-knowledge proof work is available as a separate research replay. [Live demo](https://qubi-frontend-six.vercel.app/demo/) · [Developer guide](https://qubi-frontend-six.vercel.app/developers/) · [Source](https://github.com/qubi-protocol/protocol)
 
+## Specification, implementation and SDK
+
+| Layer | Source | Responsibility |
+| --- | --- | --- |
+| Batch v1 specification | [docs/PROTOCOL.md](docs/PROTOCOL.md) | Defines canonical bytes, trust pins and acceptance conditions for any compatible implementation. |
+| TypeScript reference implementation | [src/protocol](src/protocol) | Encodes, signs, seals, audits and opens batch v1 and individual envelopes. |
+| Published SDK and CLI | [src/sdk](src/sdk) and [src/cli](src/cli) | Exposes the application API and the operator workflow. The build emits ESM and TypeScript declarations. |
+| Public proof research | [research/v14](research/v14) | Replays the archived one-recipient V14 experiment using the pinned verifier. |
+
+The [frontend](https://github.com/qubi-protocol/frontend) and [Express service](https://github.com/qubi-protocol/backend) are application integrations. The [deployment model](docs/ARCHITECTURE-SOLANA.md) describes possible optional ledger anchoring separately from batch v1.
+
 ## Install
+
+The published release is `0.1.2`. The `0.1.3` source build adds TypeScript declarations and is pending publication.
 
 ```bash
 npm install --save-exact @qubi-protocol/sdk@0.1.2
 ```
 
-The package is ESM with zero npm runtime dependencies. Installing it adds both the SDK import and the `qubi` command. [Node.js cryptography API](https://nodejs.org/api/crypto.html)
+The package is ESM with zero npm runtime dependencies. Installing it adds both the SDK import and the `qubi` command. Install Node type declarations in a TypeScript consumer project to use `Buffer` and `KeyObject` types. [Node.js cryptography API](https://nodejs.org/api/crypto.html)
 
 ## Run the CLI demo
 
@@ -24,7 +37,7 @@ The demo creates temporary keys, seals two synthetic files, and checks that all 
 
 ## Seal, audit, and recover a file
 
-```js
+```ts
 import assert from 'node:assert/strict';
 import {
   auditBatch, batchDigest, decodeBatch, encodeBatch, inventoryDigest,
@@ -72,7 +85,7 @@ The example holds all roles in one process. In a separated workflow, the auditor
 | `auditBatch` | Check coverage, approved rosters, and exact plaintext with controlled private keys. Return item counts and lengths. |
 | `openBatchItem` | Authenticate and recover a plaintext `Buffer` for one item using a recipient key and the accepted digest. |
 
-The SDK also exports single-envelope functions and `version`. The spec defines the input fields, transcript framing, and acceptance checks. [Batch v1 specification](https://github.com/qubi-protocol/protocol/blob/v0.1.2/docs/PROTOCOL.md)
+The SDK also exports single-envelope functions, `version` and TypeScript types for the batch and envelope inputs and results. The spec defines the input fields, transcript framing, and acceptance checks. [Batch v1 specification](docs/PROTOCOL.md)
 
 ## CLI commands
 
@@ -87,7 +100,7 @@ Use `npx qubi <command>` after installing locally, `qubi <command>` when the exe
 | `audit-local <config.json>` | Check the batch against the private inventory using controlled recipient witness keys. |
 | `open <config.json> <output>` | Open one item using the recipient key and independently accepted batch digest. |
 
-Paths inside a JSON configuration resolve relative to that file. Command-line paths resolve from the working directory. The CLI creates outputs exclusively and uses file mode `0600` for private keys, inventories, and recovered plaintext where supported. [Full CLI walkthrough](https://github.com/qubi-protocol/protocol/blob/v0.1.2/docs/CLI.md)
+Paths inside a JSON configuration resolve relative to that file. Command-line paths resolve from the working directory. The CLI creates outputs exclusively and uses file mode `0600` for private keys, inventories, and recovered plaintext where supported. [Full CLI walkthrough](docs/CLI.md)
 
 ## Batch v1 and integration
 
@@ -113,15 +126,22 @@ flowchart LR
 
 The application controls key distribution, trusted audit decisions, revocation, and freshness. Batch v1 exposes item identifiers, recipient fingerprints, and sizes. A later compromise of an addressed recipient's static key can expose previously captured deliveries. [Security scope](https://github.com/qubi-protocol/protocol/blob/v0.1.2/SECURITY.md) · [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) · [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)
 
+## Upgrade path
+
+SDK versions track the application package. The `0.1.3` source build retains the runtime exports, CLI commands and byte encoding of `0.1.2`. Existing batch v1 inventories, digests and encrypted batches remain readable. Applications can build and test the local candidate with `npm pack` before installing its tarball in a test project.
+
+The wire version tracks the delivery format. A new wire version requires its own specification and interoperability vectors. An application would explicitly enable it and authenticate the accepted version and epoch through its trust configuration. The recipient continues to use the independently accepted digest of the actual delivery.
+
 ## Research evidence
 
 The V14 experiment produced two receipts for one encrypted byte and one recipient. Its public verifier accepts both receipts for the exact primary delivery and rejects them for the other valid delivery. Both compiler arms emitted the same pinned guest, with 2,130,095 guest cycles and 3,051,165 bytes per receipt. Quantum soundness and proof-transcript privacy for the exact verifier remain open. [Live receipt checks](https://qubi-frontend-six.vercel.app/demo/#evidence) · [V14 artifacts and replay](https://github.com/qubi-protocol/protocol/tree/v0.1.2/research/v14)
 
 ## Source checks
 
-From a source checkout, `npm test` runs 24 conformance and symbolic checks, including cryptographic vectors and malformed or substituted deliveries. `npm run test:json --silent` emits newline-delimited test events. The native V14 replay also requires Rust and Cargo.
+From a source checkout, `npm test` builds the strict TypeScript implementation and runs 24 conformance and symbolic checks. `npm run test:json --silent` emits newline-delimited test events. The archived V14 Rust verifier and JavaScript research replays retain their reference sources. Native replay also requires Rust and Cargo.
 
 ```sh
+npm ci
 npm test
 npm run demo
 npm run replay:v14

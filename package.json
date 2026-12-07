@@ -1,14 +1,32 @@
 {
   "name": "@qubi-protocol/sdk",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "qubi research-alpha Node.js SDK and CLI for owner-approved, post-quantum encrypted file delivery",
-  "keywords": ["post-quantum", "ml-kem", "ml-dsa", "encryption", "sdk", "cli"],
+  "keywords": [
+    "post-quantum",
+    "ml-kem",
+    "ml-dsa",
+    "encryption",
+    "sdk",
+    "cli"
+  ],
   "type": "module",
-  "exports": "./sdk/index.mjs",
-  "bin": {
-    "qubi": "./bin/qubi.mjs"
+  "main": "./dist/sdk/index.js",
+  "types": "./dist/sdk/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/sdk/index.d.ts",
+      "default": "./dist/sdk/index.js"
+    }
   },
-  "files": ["sdk/", "bin/", "docs/", "SECURITY.md"],
+  "bin": {
+    "qubi": "./dist/cli/qubi.js"
+  },
+  "files": [
+    "dist/",
+    "docs/",
+    "SECURITY.md"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -22,10 +40,18 @@
     "node": ">=26"
   },
   "scripts": {
-    "qubi": "node bin/qubi.mjs",
-    "demo": "node bin/qubi.mjs demo",
-    "test": "node test/runner.mjs",
-    "test:json": "node test/runner.mjs --json",
+    "build": "tsc -p tsconfig.json && node scripts/make-cli-executable.ts",
+    "prepack": "npm run build",
+    "prequbi": "npm run --silent build",
+    "qubi": "node dist/cli/qubi.js",
+    "predemo": "npm run --silent build",
+    "demo": "node dist/cli/qubi.js demo",
+    "test": "npm run --silent build && tsc -p tsconfig.test.json && node .test-dist/runner.js",
+    "test:json": "npm run --silent build && tsc -p tsconfig.test.json && node .test-dist/runner.js --json",
     "replay:v14": "sh research/v14/replay/run.sh"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
   }
 }

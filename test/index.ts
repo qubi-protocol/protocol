@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
-import { batchChecks } from './batch.mjs';
-import { comparisonChecks } from './comparison.mjs';
-import { cryptoChecks } from './crypto.mjs';
-import { mlKemVectorChecks } from './ml-kem-vector.mjs';
-import { modelChecks } from './model.mjs';
-import { qubiChecks } from './qubi.mjs';
-import { threats } from './threats.mjs';
+import { batchChecks } from './batch.js';
+import { comparisonChecks } from './comparison.js';
+import { cryptoChecks } from './crypto.js';
+import { mlKemVectorChecks } from './ml-kem-vector.js';
+import { modelChecks } from './model.js';
+import { qubiChecks } from './qubi.js';
+import { threats } from './threats.js';
+import type { CheckEvent, CheckStatus, TestContext } from './types.js';
 
 const groups = [
   {
@@ -68,13 +69,13 @@ export const catalog = {
   checks: checks.map(({ id, group, title, description, source }) => ({ id, group, title, description, source })),
 };
 
-export async function runChecks(onEvent) {
-  const context = {};
+export async function runChecks(onEvent: (event: CheckEvent & { elapsedMs: number }) => void) {
+  const context: TestContext = {};
   const start = performance.now();
   const runId = randomUUID();
   const total = checks.length;
   let passed = 0;
-  const emit = (event) => onEvent({ ...event, elapsedMs: performance.now() - start });
+  const emit = (event: CheckEvent) => onEvent({ ...event, elapsedMs: performance.now() - start });
 
   emit({ type: 'start', runId, total, startedAt: new Date().toISOString() });
   for (const check of checks) {
@@ -82,8 +83,8 @@ export async function runChecks(onEvent) {
     await setImmediate();
 
     const checkStart = performance.now();
-    let status;
-    let details;
+    let status: CheckStatus;
+    let details: string;
     try {
       details = await check.run(context, (message) => emit({ type: 'trace', id: check.id, message }));
       status = 'pass';
@@ -101,7 +102,7 @@ export async function runChecks(onEvent) {
     });
   }
 
-  const result = { type: 'finish', runId, total, passed, failed: total - passed, durationMs: performance.now() - start };
+  const result = { type: 'finish' as const, runId, total, passed, failed: total - passed, durationMs: performance.now() - start };
   emit(result);
   return result;
 }

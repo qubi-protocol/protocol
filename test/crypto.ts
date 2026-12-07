@@ -6,7 +6,8 @@ import {
   sign,
   verify,
 } from 'node:crypto';
-import { unwrapKey, wrapKey } from '../sdk/primitives.mjs';
+import { unwrapKey, wrapKey } from '../dist/protocol/primitives.js';
+import type { Check } from './types.js';
 
 const recipientNames = ['Bank', 'Processor', 'Auditor'];
 const sources = {
@@ -15,7 +16,7 @@ const sources = {
   signature: { label: 'NIST FIPS 204', url: 'https://csrc.nist.gov/pubs/fips/204/final' },
 };
 
-export const cryptoChecks = [
+export const cryptoChecks: Check[] = [
   {
     id: 'aes-wrap-vector',
     group: 'primitives',

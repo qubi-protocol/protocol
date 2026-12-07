@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createPrivateKey, decapsulate } from 'node:crypto';
+import type { Check } from './types.js';
 
 // Published NIST ACVP sample, vector set 42, test group 5, case 86.
 // Source Git blob: 95d3aef93c4e183152e93992610190d00e05efdf. These bytes are public fixture data.
@@ -84,7 +85,7 @@ const ciphertext = Buffer.from([
 
 const expectedSecret = Buffer.from('b7b86cecd1b330e902fa7f1b444d128ad918270b188c8444d84ffa2c0d72b936', 'hex');
 
-export const mlKemVectorChecks = [{
+export const mlKemVectorChecks: Check[] = [{
   id: 'ml-kem-768-known-answer',
   group: 'primitives',
   title: 'ML-KEM-768 decapsulation reference vector',

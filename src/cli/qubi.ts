@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { createPrivateKey, createPublicKey } from 'node:crypto';
-import { open, readFile, unlink } from 'node:fs/promises';
+import { createPrivateKey, createPublicKey, type KeyObject } from 'node:crypto';
+import { open, readFile, unlink, type FileHandle } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import {
   auditBatch,
@@ -14,8 +14,14 @@ import {
   issueInventory,
   openBatchItem,
   sealBatch,
-} from '../sdk/batch.mjs';
-import { keyAlgorithms as roles, keygen as generateKeys } from '../sdk/keys.mjs';
+  keygen as generateKeys,
+  type ApprovalScope,
+  type BatchInputItem,
+  type BatchItemAudit,
+  type InventoryTrust,
+  type KeyRole,
+} from '../sdk/index.js';
+import { keyAlgorithms as roles } from '../protocol/keys.js';
 
 const help = `Usage
   qubi demo
@@ -28,46 +34,47 @@ const help = `Usage
 Input paths inside a config are relative to that config file. Outputs are
 created exclusively. The local audit uses recipient keys as witnesses.`;
 
-function requireObject(value, label) {
+function requireObject(value: unknown, label: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error(`${label} must be an object`);
   }
-  return value;
+  return value as Record<string, unknown>;
 }
 
-function requireText(value, label) {
+function requireText(value: unknown, label: string): string {
   if (typeof value !== 'string' || value.trim().length === 0 || value.includes('\0')) {
     throw new Error(`${label} must be a non-empty string`);
   }
   return value;
 }
 
-function requireList(value, label) {
+function requireList(value: unknown, label: string): unknown[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error(`${label} must be a non-empty array`);
   }
   return value;
 }
 
-function requireDigest(value, label) {
+function requireDigest(value: unknown, label: string): Buffer {
   if (typeof value !== 'string' || value.length !== 96 || !/^[a-f0-9]+$/i.test(value)) {
     throw new Error(`${label} must be a 48-byte hexadecimal digest`);
   }
   return Buffer.from(value, 'hex');
 }
 
-function scope(config) {
+function scope(config: Record<string, unknown>): ApprovalScope {
   const id = requireText(config.id, 'id');
-  if (!Number.isSafeInteger(config.epoch) || config.epoch < 1) {
+  const epoch = config.epoch;
+  if (typeof epoch !== 'number' || !Number.isSafeInteger(epoch) || epoch < 1) {
     throw new Error('epoch must be a positive integer');
   }
-  return { id, epoch: config.epoch };
+  return { id, epoch };
 }
 
-async function loadConfig(path) {
+async function loadConfig(path: string) {
   const absolutePath = resolve(path);
   const raw = await readFile(absolutePath, 'utf8');
-  let config;
+  let config: unknown;
   try {
     config = JSON.parse(raw);
   } catch {
@@ -76,15 +83,15 @@ async function loadConfig(path) {
   return { config: requireObject(config, 'Configuration'), directory: dirname(absolutePath) };
 }
 
-function loadBytes(directory, input, label) {
+function loadBytes(directory: string, input: unknown, label: string): Promise<Buffer> {
   return readFile(resolve(directory, requireText(input, label)));
 }
 
-async function loadKey(directory, input, label, role, type) {
+async function loadKey(directory: string, input: unknown, label: string, role: KeyRole, type: 'public' | 'private'): Promise<KeyObject> {
   const pem = await loadBytes(directory, input, label);
   const expectedLabel = type === 'public' ? 'PUBLIC KEY' : 'PRIVATE KEY';
   const parser = type === 'public' ? createPublicKey : createPrivateKey;
-  let result;
+  let result: KeyObject;
   try {
     if (!pem.toString('utf8').trimStart().startsWith(`-----BEGIN ${expectedLabel}-----`)) {
       throw new Error('Unexpected PEM label');
@@ -99,7 +106,7 @@ async function loadKey(directory, input, label, role, type) {
   return result;
 }
 
-async function loadItems(directory, config) {
+async function loadItems(directory: string, config: Record<string, unknown>): Promise<BatchInputItem[]> {
   const items = requireList(config.items, 'items');
   return Promise.all(items.map(async (input, index) => {
     const label = `items[${index}]`;
@@ -114,14 +121,20 @@ async function loadItems(directory, config) {
   }));
 }
 
-async function loadTrust(directory, config) {
+async function loadTrust(directory: string, config: Record<string, unknown>): Promise<InventoryTrust> {
   const pin = { ...scope(config), inventoryDigest: requireDigest(config.inventoryDigest, 'inventoryDigest') };
   const authorityPublicKey = await loadKey(directory, config.authority, 'authority', 'authority', 'public');
   return { ...pin, authorityPublicKey };
 }
 
-async function writeExclusive(outputs) {
-  const created = [];
+interface OutputFile {
+  path: string;
+  bytes: string | Buffer;
+  mode?: number;
+}
+
+async function writeExclusive(outputs: readonly OutputFile[]): Promise<void> {
+  const created: (OutputFile & { handle: FileHandle })[] = [];
   try {
     for (const output of outputs) {
       const handle = await open(output.path, 'wx', output.mode ?? 0o600);
@@ -136,18 +149,18 @@ async function writeExclusive(outputs) {
   }
 }
 
-async function keygen(role, prefix) {
-  const { publicKey, privateKey } = generateKeys(role);
+async function keygen(role: string, prefix: string) {
+  const { publicKey, privateKey } = generateKeys(role as KeyRole);
   const publicPath = `${prefix}.public.pem`;
   const privatePath = `${prefix}.private.pem`;
   await writeExclusive([
     { path: privatePath, bytes: privateKey.export({ format: 'pem', type: 'pkcs8' }) },
     { path: publicPath, bytes: publicKey.export({ format: 'pem', type: 'spki' }), mode: 0o644 },
   ]);
-  return { role, algorithm: roles[role], publicKey: publicPath, privateKey: privatePath };
+  return { role, algorithm: roles[role as KeyRole], publicKey: publicPath, privateKey: privatePath };
 }
 
-async function issue(configPath, output) {
+async function issue(configPath: string, output: string) {
   const { directory, config } = await loadConfig(configPath);
   const { id, epoch } = scope(config);
   const [signingKey, items] = await Promise.all([
@@ -159,7 +172,7 @@ async function issue(configPath, output) {
   return { inventory: output, id, epoch, inventoryDigest: inventoryDigest(inventory.signedInventory).toString('hex'), itemCount: items.length };
 }
 
-async function seal(configPath, output) {
+async function seal(configPath: string, output: string) {
   const { directory, config } = await loadConfig(configPath);
   const [inventoryBytes, trust, items] = await Promise.all([
     loadBytes(directory, config.inventory, 'inventory'),
@@ -171,7 +184,7 @@ async function seal(configPath, output) {
   return { batch: output, expectedDigest: batchDigest(batch).toString('hex'), itemCount: batch.items.length };
 }
 
-async function auditLocal(configPath) {
+async function auditLocal(configPath: string) {
   const { directory, config } = await loadConfig(configPath);
   const expectedDigest = requireDigest(config.expectedDigest, 'expectedDigest');
   const keys = requireList(config.recipientKeys, 'recipientKeys');
@@ -191,11 +204,11 @@ async function auditLocal(configPath) {
   return { expectedDigest: expectedDigest.toString('hex'), itemCount, items: itemDetails(items) };
 }
 
-function itemDetails(items) {
+function itemDetails(items: readonly BatchItemAudit[]): BatchItemAudit[] {
   return items.map(({ id, recipientCount, plaintextBytes }) => ({ id, recipientCount, plaintextBytes }));
 }
 
-async function openItem(configPath, output) {
+async function openItem(configPath: string, output: string) {
   const { directory, config } = await loadConfig(configPath);
   const expectedDigest = requireDigest(config.expectedDigest, 'expectedDigest');
   const itemId = requireText(config.itemId, 'itemId');
@@ -243,7 +256,7 @@ function demo() {
   };
 }
 
-const commands = {
+const commands: Record<string, { args: number; run: (...args: string[]) => unknown }> = {
   demo: { args: 0, run: demo },
   keygen: { args: 2, run: keygen },
   issue: { args: 2, run: issue },

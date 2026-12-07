@@ -1,4 +1,4 @@
-import { catalog, runChecks } from './index.mjs';
+import { catalog, runChecks } from './index.js';
 
 const json = process.argv.includes('--json');
 const titles = new Map(catalog.checks.map(({ id, title }) => [id, title]));

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, type KeyObject } from 'node:crypto';
 import {
   auditBatch,
   batchDigest,
@@ -11,14 +11,18 @@ import {
   issueInventory,
   openBatchItem,
   sealBatch,
-} from '../sdk/batch.mjs';
-import { policyDigest, sealEnvelope } from '../sdk/envelope.mjs';
+  policyDigest, sealEnvelope,
+  type AuditBatchInput, type Batch, type BatchInputItem, type GeneratedKeyPair,
+} from '@qubi-protocol/sdk';
+import type { Check, TestContext } from './types.js';
 
 const scenario = Symbol('signed batch conformance');
 const batchId = 'settlement-january';
 const epoch = 7;
 
-function issueAndSeal({ authority, items, policyEpoch = epoch }) {
+function issueAndSeal({ authority, items, policyEpoch = epoch }: {
+  authority: GeneratedKeyPair; items: BatchInputItem[]; policyEpoch?: number;
+}) {
   const inventory = decodeInventory(encodeInventory(issueInventory({
     id: batchId,
     epoch: policyEpoch,
@@ -35,8 +39,17 @@ function issueAndSeal({ authority, items, policyEpoch = epoch }) {
   return { inventory, trust, batch, expectedDigest: batchDigest(batch) };
 }
 
-function fixture(context) {
-  if (context[scenario]) return context[scenario];
+type BatchFixture = ReturnType<typeof issueAndSeal> & {
+  authority: GeneratedKeyPair;
+  items: BatchInputItem[];
+  openedBy: { id: string; keys: KeyObject[] }[];
+  bank: GeneratedKeyPair;
+  auditor: GeneratedKeyPair;
+};
+
+function fixture(context: TestContext): BatchFixture {
+  const previous = context[scenario] as BatchFixture | undefined;
+  if (previous) return previous;
   const authority = generateKeyPairSync('ml-dsa-65');
   const [bank, auditor] = Array.from({ length: 2 }, () => generateKeyPairSync('ml-kem-768'));
   const items = [
@@ -54,7 +67,7 @@ function fixture(context) {
   return sample;
 }
 
-function audit(sample, overrides = {}) {
+function audit(sample: BatchFixture, overrides: Partial<AuditBatchInput> = {}) {
   return auditBatch({
     batch: sample.batch,
     inventory: sample.inventory,
@@ -65,14 +78,15 @@ function audit(sample, overrides = {}) {
   });
 }
 
-function assertRefusedVariant(sample, batch, message, overrides = {}) {
+function assertRefusedVariant(sample: BatchFixture, batch: Batch, message: string, overrides: Partial<AuditBatchInput> = {}) {
   // Supply the test artifact's own pin so the named verification rule decides the case.
   const expectedDigest = batchDigest(batch);
   assert.throws(() => audit(sample, { batch, expectedDigest, ...overrides }), { message });
 }
 
-function replaceLedger(sample, plaintext, recipientPublicKeys) {
+function replaceLedger(sample: BatchFixture, plaintext: Buffer, recipientPublicKeys: readonly KeyObject[]): Batch {
   const item = sample.inventory.opening.items.find(({ id }) => id === 'ledger');
+  assert(item);
   const { signedPolicy, policyOpening } = item;
   const envelope = sealEnvelope({
     plaintext,
@@ -92,7 +106,7 @@ function replaceLedger(sample, plaintext, recipientPublicKeys) {
   };
 }
 
-export const batchChecks = [
+export const batchChecks: Check[] = [
   {
     id: 'batch-verifies-and-opens',
     group: 'batch',
@@ -188,12 +202,12 @@ export const batchChecks = [
     description: 'Change the outer batch version and the encryption suite declaration of a synthetic item.',
     run(context) {
       const sample = fixture(context);
-      const wire = JSON.parse(encodeBatch(sample.batch));
+      const wire = JSON.parse(encodeBatch(sample.batch).toString('utf8')) as unknown[];
       wire[0] = 'qubi/batch/unapproved-fixture';
       assert.throws(() => decodeBatch(Buffer.from(JSON.stringify(wire))), { message: 'Unsupported batch version' });
 
       const [first, ...others] = sample.batch.items;
-      const header = JSON.parse(first.envelope.header);
+      const header = JSON.parse(first.envelope.header.toString('utf8')) as unknown[];
       header[1] = 'unapproved-suite-fixture';
       const envelope = { ...first.envelope, header: Buffer.from(JSON.stringify(header)) };
       assertRefusedVariant(sample, { ...sample.batch, items: [{ ...first, envelope }, ...others] }, 'Unsupported suite');

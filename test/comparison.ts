@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { diffieHellman, generateKeyPairSync, hkdfSync, randomBytes } from 'node:crypto';
-import { auditEnvelope, createPolicy, envelopeDigest, openEnvelope, policyDigest, sealEnvelope } from '../sdk/envelope.mjs';
-import { digest, openBody, sealBody, unwrapKey, wrapKey } from '../sdk/primitives.mjs';
+import { auditEnvelope, createPolicy, envelopeDigest, openEnvelope, policyDigest, sealEnvelope } from '@qubi-protocol/sdk';
+import { digest, openBody, sealBody, unwrapKey, wrapKey } from '../dist/protocol/primitives.js';
+import type { Check } from './types.js';
 
 const sample = Buffer.from('synthetic_reference,status,amount_minor\nCOMPARISON-001,settled,1250\n');
 const classicalSuite = 'X25519+HKDF-SHA384+AES-256-KW+AES-256-GCM';
 
-export const comparisonChecks = [
+export const comparisonChecks: Check[] = [
   {
     id: 'comparison-x25519',
     group: 'comparison',
@@ -76,7 +77,7 @@ export const comparisonChecks = [
       assert.ok(opened.equals(sample), 'The qubi recipient did not recover the sample.');
       trace('The local auditor verified the wrap and payload. The ML-KEM recipient recovered the original bytes.');
 
-      const fields = JSON.parse(envelope.header.toString('utf8'));
+      const fields = JSON.parse(envelope.header.toString('utf8')) as unknown[];
       fields[1] = classicalSuite;
       const variant = { ...envelope, header: Buffer.from(JSON.stringify(fields)) };
       // Re-pin this synthetic variant so the suite rule, rather than the digest, decides the test.

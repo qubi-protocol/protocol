@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { Check } from './types.js';
 
 const MODEL_FIELDS = [
   'currentPolicy',
@@ -10,20 +11,22 @@ const MODEL_FIELDS = [
   'firstWrappedKey',
   'secondWrappedKey',
   'bodyKey',
-];
+] as const;
+
+type ModelState = Record<(typeof MODEL_FIELDS)[number], boolean>;
 
 const MODEL_STATES = Array.from({ length: 2 ** MODEL_FIELDS.length }, (_, mask) => (
-  Object.fromEntries(MODEL_FIELDS.map((field, bit) => [field, Boolean(mask & (1 << bit))]))
+  Object.fromEntries(MODEL_FIELDS.map((field, bit) => [field, Boolean(mask & (1 << bit))])) as ModelState
 ));
 
-function acceptsHeader(state) {
+function acceptsHeader(state: ModelState): boolean {
   return state.currentPolicy && state.artifactMatches &&
     state.firstRecipientAllowed && state.secondRecipientAllowed &&
     state.firstApprovedSuite && state.secondApprovedSuite &&
     state.firstWrappedKey === state.secondWrappedKey;
 }
 
-export const modelChecks = [
+export const modelChecks: Check[] = [
   {
     id: 'independent-recovery-routes',
     group: 'model',
@@ -57,7 +60,7 @@ export const modelChecks = [
       assert.equal(MODEL_STATES.length, 512);
       assert.equal(accepted.length, 4);
 
-      const valid = Object.fromEntries(MODEL_FIELDS.map((field) => [field, true]));
+      const valid = Object.fromEntries(MODEL_FIELDS.map((field) => [field, true])) as ModelState;
       assert.equal(acceptsHeader(valid), true);
       for (const field of MODEL_FIELDS.filter((field) => field !== 'bodyKey')) {
         assert.equal(acceptsHeader({ ...valid, [field]: false }), false, field);

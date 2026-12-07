@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
-import { encapsulate, generateKeyPairSync, randomBytes } from 'node:crypto';
-import { auditEnvelope, createPolicy, envelopeDigest, openEnvelope, policyDigest, sealEnvelope } from '../sdk/envelope.mjs';
-import { deriveWrappingKey, digest, sealBody, wrapKey } from '../sdk/primitives.mjs';
+import { encapsulate, generateKeyPairSync, randomBytes, type KeyObject } from 'node:crypto';
+import {
+  auditEnvelope, createPolicy, envelopeDigest, openEnvelope, policyDigest, sealEnvelope,
+  type AuditEnvelopeInput, type Envelope, type GeneratedKeyPair, type OpenEnvelopeInput,
+} from '@qubi-protocol/sdk';
+import { deriveWrappingKey, digest, sealBody, wrapKey } from '../dist/protocol/primitives.js';
+import type { Check, TestContext, Trace } from './types.js';
 
 const scenario = Symbol('qubi envelope conformance');
 const id = 'synthetic-reconciliation';
 const epoch = 7;
 const plaintext = Buffer.from('synthetic_reference,status,amount_minor\nCONFORMANCE-001,settled,1250\n');
 
-function issueAndSeal(authority, policyEpoch, authorized, recipients, trace) {
+function issueAndSeal(authority: GeneratedKeyPair, policyEpoch: number, authorized: GeneratedKeyPair[], recipients: GeneratedKeyPair[], trace?: Trace) {
   const { signedPolicy, policyOpening } = createPolicy({
     id,
     epoch: policyEpoch,
@@ -28,7 +32,7 @@ function issueAndSeal(authority, policyEpoch, authorized, recipients, trace) {
   return { envelope, policyOpening, trust, expectedDigest: envelopeDigest(envelope) };
 }
 
-function makeFixture(trace) {
+function makeFixture(trace?: Trace) {
   const authority = generateKeyPairSync('ml-dsa-65');
   const authorized = Array.from({ length: 4 }, () => generateKeyPairSync('ml-kem-768'));
   const recipients = authorized.slice(0, 3);
@@ -42,12 +46,17 @@ function makeFixture(trace) {
   };
 }
 
-function fixture(context, trace) {
-  context[scenario] ??= makeFixture(trace);
-  return context[scenario];
+type EnvelopeFixture = ReturnType<typeof makeFixture>;
+
+function fixture(context: TestContext, trace?: Trace): EnvelopeFixture {
+  const previous = context[scenario] as EnvelopeFixture | undefined;
+  if (previous) return previous;
+  const sample = makeFixture(trace);
+  context[scenario] = sample;
+  return sample;
 }
 
-function audit(sample, overrides = {}) {
+function audit(sample: EnvelopeFixture, overrides: Partial<AuditEnvelopeInput> = {}) {
   return auditEnvelope({
     envelope: sample.envelope,
     trust: sample.trust,
@@ -58,7 +67,7 @@ function audit(sample, overrides = {}) {
   });
 }
 
-function open(sample, privateKey, overrides = {}) {
+function open(sample: EnvelopeFixture, privateKey: KeyObject, overrides: Partial<OpenEnvelopeInput> = {}) {
   return openEnvelope({
     envelope: sample.envelope,
     trust: sample.trust,
@@ -68,18 +77,20 @@ function open(sample, privateKey, overrides = {}) {
   });
 }
 
-function rejectsVariant(sample, envelope, message, overrides = {}) {
+function rejectsVariant(sample: EnvelopeFixture, envelope: Envelope, message: string, overrides: Partial<AuditEnvelopeInput> = {}) {
   // Pin the variant in the fixture so the targeted inner check must reject it.
   assert.throws(() => audit(sample, { envelope, expectedDigest: envelopeDigest(envelope), ...overrides }), { message });
 }
 
-function withHeader(envelope, update) {
-  const header = JSON.parse(envelope.header.toString('utf8'));
+type MutableTestHeader = [string, string, string, string, [string, string, string][]];
+
+function withHeader(envelope: Envelope, update: (header: MutableTestHeader) => void): Envelope {
+  const header = JSON.parse(envelope.header.toString('utf8')) as MutableTestHeader;
   update(header);
   return { ...envelope, header: Buffer.from(JSON.stringify(header)) };
 }
 
-function fixtureWithWrappedKeys(envelope, recipients, bodyKey) {
+function fixtureWithWrappedKeys(envelope: Envelope, recipients: { publicKey: KeyObject; fileKey: Buffer }[], bodyKey: Buffer): Envelope {
   const fingerprints = recipients.map(({ publicKey, fileKey }) => ({
     publicKey,
     fileKey,
@@ -97,7 +108,7 @@ function fixtureWithWrappedKeys(envelope, recipients, bodyKey) {
   return { ...updated, body: sealBody(bodyKey, plaintext, digest(updated.header)) };
 }
 
-export const qubiChecks = [
+export const qubiChecks: Check[] = [
   {
     id: 'qubi-envelope-round-trip',
     group: 'payment',
