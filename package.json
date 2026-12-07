@@ -1,7 +1,8 @@
 {
   "name": "@qubi-protocol/sdk",
-  "version": "0.1.0",
-  "description": "qubi research-alpha protocol SDK, CLI and public replay",
+  "version": "0.1.1",
+  "description": "qubi research-alpha Node.js SDK and CLI for owner-approved, post-quantum encrypted file delivery",
+  "keywords": ["post-quantum", "ml-kem", "ml-dsa", "encryption", "sdk", "cli"],
   "type": "module",
   "exports": "./sdk/index.mjs",
   "bin": {
