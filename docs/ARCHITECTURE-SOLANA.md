@@ -21,6 +21,16 @@ The layout follows Veyro's separation of on-chain programs and application clien
 
 Program ID `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`. The deployment target is Solana Devnet with SBPFv3. This program ID is pinned in source. [Devnet program account](https://solscan.io/account/8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL?cluster=devnet) · [SBPFv3 activation](https://github.com/anza-xyz/agave/wiki/Feature-Gate-Tracker-Schedule)
 
+The initial deployment finalized at slot `530454164`. A finalized program dump matched the tested executable byte for byte. The registry, manifest, and checkpoint were then read back as finalized records through the TypeScript operator. [Deployment transaction](https://solscan.io/tx/yf6mPf2YczxYyCfKmBx6SuVQH7BhGFDemWHxKeSPp8aP6Skx6wynhcPS8E2s2Dgj4RNxpfZbAMu8tDKJS7wU5iV?cluster=devnet)
+
+| Devnet record | Account |
+| --- | --- |
+| Registry | [`G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD`](https://solscan.io/account/G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD?cluster=devnet) |
+| Batch v1 manifest | [`7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz`](https://solscan.io/account/7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz?cluster=devnet) |
+| Synthetic checkpoint | [`AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech`](https://solscan.io/account/AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech?cluster=devnet) |
+
+The deployer wallet `5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm` is the current upgrade and registry authority. The synthetic checkpoint carries an opaque commitment generated after the published SDK sealed, audited, and recovered a one-file test delivery locally.
+
 | Instruction | Exact instruction bytes | Accounts in order |
 | --- | --- | --- |
 | Initialize | `00` | Authority (`SW`), registry (`W`), system program (`R`) |
