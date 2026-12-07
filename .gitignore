@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+target/
+*.private.pem
+*.qinv
+*.qubi
+.env
+.env.local

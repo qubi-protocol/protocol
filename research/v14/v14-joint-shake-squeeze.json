@@ -1,0 +1,230 @@
+{
+  "nodeVersion": "v26.3.0",
+  "rounds": 24,
+  "outputScope": "128 squeezed bytes per branch",
+  "outputBitsPerBranch": 1024,
+  "prunedFinalRoundAndSites": 4032,
+  "fixtureSeeds": 10,
+  "jointMatchesIsolatedBranches": 70,
+  "nativeShake256Matches": 70,
+  "totalIsolatedAndProducts": 264768,
+  "totalJointAndProducts": 247054,
+  "rows": [
+    {
+      "round": 1,
+      "isolatedProducts": 11200,
+      "jointProducts": 1600,
+      "jointDuplicates": 9600,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 2,
+      "isolatedProducts": 11200,
+      "jointProducts": 3086,
+      "jointDuplicates": 8114,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 3,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 4,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 5,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 6,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 7,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 8,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 9,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 10,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 11,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 12,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 13,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 14,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 15,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 16,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 17,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 18,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 19,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 20,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 21,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 22,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 23,
+      "isolatedProducts": 11200,
+      "jointProducts": 11200,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    },
+    {
+      "round": 24,
+      "isolatedProducts": 7168,
+      "jointProducts": 7168,
+      "jointDuplicates": 0,
+      "jointCrossPositionDuplicates": 0,
+      "jointSwappedFactorDuplicates": 0,
+      "jointConstantAndSelfFolds": 0
+    }
+  ]
+}

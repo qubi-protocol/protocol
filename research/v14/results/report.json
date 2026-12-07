@@ -1,0 +1,79 @@
+{
+  "classification": "paired VM implementation control for identical independently emitted joint SHAKE reductions",
+  "started": "2026-12-07T09:27:42.859Z",
+  "profile": {
+    "image_id": "92dda4eb733a5a76f12ba0b73d9283181991eb5343fb4998097b9c9b15d1df29",
+    "parameters": "845fdbd075885618df947dbd97d955440b1eb3b06cdd7146f1b87deed50a2023",
+    "receipt_format": "composite",
+    "segment_limit_po2": 18
+  },
+  "compiler_arms": {
+    "generic": {
+      "arm": "generic",
+      "first_round_atoms": 1600,
+      "second_round_sites": 3086,
+      "off_position_reuse": 0,
+      "swapped_reuse": 0,
+      "canonical_sha256": "35601438ef08250dadf059d2257458d7096d0a9fa9ad2aef84c0483ef23cd183"
+    },
+    "grouped": {
+      "arm": "grouped",
+      "first_round_atoms": 1600,
+      "second_round_sites": 3086,
+      "off_position_reuse": 0,
+      "swapped_reuse": 0,
+      "canonical_sha256": "35601438ef08250dadf059d2257458d7096d0a9fa9ad2aef84c0483ef23cd183"
+    }
+  },
+  "fixture_matches_both_arms": true,
+  "public_preprocessing_bytes": 3488,
+  "actual_native_recoveries": 2,
+  "slot_hmac_matches_independent_node_vector": true,
+  "guest_valid": [
+    {
+      "cycles": 2130095,
+      "segments": 11
+    },
+    {
+      "cycles": 2130778,
+      "segments": 11
+    }
+  ],
+  "guest_rejected": [
+    "other valid slot capsule",
+    "body sealed under wrong key",
+    "bytes outside a valid owner approval to different content"
+  ],
+  "auditor_rejected": [
+    "modified owner signature",
+    "altered public key preprocessing",
+    "valid other-slot delivery for each receipt"
+  ],
+  "measurements": {
+    "generic": {
+      "status": "verified from public inputs",
+      "completed": "2026-12-07T09:37:14.655Z",
+      "bytes": 3051165,
+      "journal_bytes": 6539,
+      "cycles": 2130095,
+      "segments": 11,
+      "proving_and_serialization_ms": 570853.8075,
+      "separate_public_verification_ms": 307.6080409999704,
+      "peak_rss_bytes": 3818586112,
+      "receipt_sha256": "7ff6105823a87ec5ebb5a20b956ef2205fc3dd87fe5c87c792c2ce899a81772f"
+    },
+    "grouped": {
+      "status": "verified from public inputs",
+      "completed": "2026-12-07T09:46:14.387Z",
+      "bytes": 3051165,
+      "journal_bytes": 6539,
+      "cycles": 2130095,
+      "segments": 11,
+      "proving_and_serialization_ms": 539375.8419169999,
+      "separate_public_verification_ms": 305.6968330000527,
+      "peak_rss_bytes": 3073015808,
+      "receipt_sha256": "ce316b9aef926cf01782e9312397b8a7b6c943af0938dde749ffda9304c2556e"
+    }
+  },
+  "receipts_identical": false
+}

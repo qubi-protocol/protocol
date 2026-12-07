@@ -1,0 +1,162 @@
+{
+  "generic": {
+    "assumption_receipts": [
+      "succinct"
+    ],
+    "journal_bytes": 6539,
+    "padded_trace_rows": 2883584,
+    "path": "research/v14/results/generic-receipt.json",
+    "receipt_bytes": 3051165,
+    "segment_count": 11,
+    "segments": [
+      {
+        "hash_suite": "poseidon2",
+        "index": 0,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 1,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 2,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 3,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 4,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 5,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 6,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 7,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 8,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 9,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 10,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      }
+    ],
+    "signature_or_receipt_verification_performed": false,
+    "verifier_parameters": "845fdbd075885618df947dbd97d955440b1eb3b06cdd7146f1b87deed50a2023"
+  },
+  "grouped": {
+    "assumption_receipts": [
+      "succinct"
+    ],
+    "journal_bytes": 6539,
+    "padded_trace_rows": 2883584,
+    "path": "research/v14/results/grouped-receipt.json",
+    "receipt_bytes": 3051165,
+    "segment_count": 11,
+    "segments": [
+      {
+        "hash_suite": "poseidon2",
+        "index": 0,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 1,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 2,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 3,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 4,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 5,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 6,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 7,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 8,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 9,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      },
+      {
+        "hash_suite": "poseidon2",
+        "index": 10,
+        "seal_bytes": 255708,
+        "trace_po2": 18
+      }
+    ],
+    "signature_or_receipt_verification_performed": false,
+    "verifier_parameters": "845fdbd075885618df947dbd97d955440b1eb3b06cdd7146f1b87deed50a2023"
+  }
+}

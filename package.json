@@ -1,0 +1,30 @@
+{
+  "name": "@qubi-protocol/sdk",
+  "version": "0.1.0",
+  "description": "qubi research-alpha protocol SDK, CLI and public replay",
+  "type": "module",
+  "exports": "./sdk/index.mjs",
+  "bin": {
+    "qubi": "./bin/qubi.mjs"
+  },
+  "files": ["sdk/", "bin/", "docs/", "SECURITY.md"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qubi-protocol/protocol.git"
+  },
+  "homepage": "https://github.com/qubi-protocol/protocol#readme",
+  "bugs": "https://github.com/qubi-protocol/protocol/issues",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "qubi": "node bin/qubi.mjs",
+    "demo": "node bin/qubi.mjs demo",
+    "test": "node test/runner.mjs",
+    "test:json": "node test/runner.mjs --json",
+    "replay:v14": "sh research/v14/replay/run.sh"
+  }
+}
