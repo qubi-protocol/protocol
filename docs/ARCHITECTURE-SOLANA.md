@@ -1,35 +1,42 @@
 # qubi on Solana Devnet
 
-qubi can record a public fingerprint of a private delivery. The Rust registry lets an authority register a protocol version and add a checkpoint under that version. An auditor can check when the checkpoint reached the ledger and compare it with a commitment opened by the application.
+The qubi registry lets an authorized publisher register a wire version and append a public commitment to an exact private delivery. An auditor can verify the finalized checkpoint and compare it with a commitment opened by the application.
 
-The files, recipient list, keys, and zero-knowledge proof stay off-chain. Encryption and owner approval work without Solana. The registry checks who may publish a record and whether it names a registered version. Recovery and proof verification are checks the auditor runs separately.
+The registry authenticates its publishing authority and checks that each checkpoint names a registered version. Delivery files, recipient lists, keys, owner approval, and proof verification stay off-chain. The delivery owner and registry publisher serve independent roles. [Batch v1 wire specification](./PROTOCOL.md)
 
 ```mermaid
 flowchart LR
-    Owner[Owner signs the file inventory] --> Seal[Sender seals approved files]
-    Seal --> Delivery[Encrypted delivery in existing storage]
-    Delivery --> Recover[Recipient authenticates and opens one file]
-    Delivery --> Audit[Auditor runs the pinned off-chain checks]
-    Seal --> Commit[Application commits to the exact delivery]
-    Commit --> Registry[Authorized publisher appends a Devnet checkpoint]
-    Registry --> Audit
+    subgraph Private[Application and auditor]
+        Owner[Owner signs file inventory] --> Seal[Sender seals delivery]
+        Seal --> Open[Recipient opens authorized file]
+        Seal --> Commit[Application commits to exact delivery]
+        Owner --> Audit[Auditor verifies approval, delivery, and commitment opening]
+        Seal --> Audit
+    end
+    subgraph Public[Solana Devnet]
+        Version[Publisher registers wire and verifier digests] --> Checkpoint[Publisher appends checkpoint]
+    end
+    Commit -->|Opaque commitment| Checkpoint
+    Checkpoint -->|Finalized record| Audit
 ```
 
-The layout follows Veyro's separation of on-chain programs and application clients. This repository defines the batch v1 wire format and maintains the Rust registry and its TypeScript operator. The delivery SDK and CLI implement batch v1 in their own repository. [Batch v1 wire specification](./PROTOCOL.md) · [Rust registry](../programs/qubi-registry/) · [Registry operator](../scripts/solana/) · [SDK and CLI source](https://github.com/qubi-protocol/sdk) · [Veyro protocol repository](https://github.com/veyro-real/veyro-protocol)
+The Rust program defines the account and instruction formats. The TypeScript registry package derives addresses, encodes instructions, and decodes records for the operator. Tests check the TypeScript ABI. A disposable validator checks the compiled Rust program. [Rust program](../programs/qubi-registry/) · [TypeScript registry package](../packages/registry/) · [Operator](../scripts/registry.ts) · [Operator tests](../tests/registry.test.ts) · [Local validator replay](../scripts/test-localnet.ts)
+
+## Devnet deployment
+
+The initial SBPFv3 deployment finalized at slot `530454164`. A finalized program dump matched the tested executable byte for byte. The deployment metadata records the cluster genesis, program and ProgramData addresses, executable hash, authorities, and finalized registry records. [Deployment metadata](deployments/devnet.json) · [SBPFv3 activation](https://github.com/anza-xyz/agave/wiki/Feature-Gate-Tracker-Schedule)
+
+| Devnet record | Account | Transaction |
+| --- | --- | --- |
+| Program | [`8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`](https://solscan.io/account/8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL?cluster=devnet) | [Deploy](https://solscan.io/tx/yf6mPf2YczxYyCfKmBx6SuVQH7BhGFDemWHxKeSPp8aP6Skx6wynhcPS8E2s2Dgj4RNxpfZbAMu8tDKJS7wU5iV?cluster=devnet) |
+| ProgramData | [`6yUq9snXwQgE19XP63pXSgWrx6M8Tfb6C9vqtxCxAovB`](https://solscan.io/account/6yUq9snXwQgE19XP63pXSgWrx6M8Tfb6C9vqtxCxAovB?cluster=devnet) | |
+| Registry | [`G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD`](https://solscan.io/account/G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD?cluster=devnet) | [Initialize](https://solscan.io/tx/2HfnPBgF7BUGjsfegzanwuQa9o2RQKZbAsr9WLaK6mnfUedwudBS5J4FTqcoq1QhJNA1Wsqt3qWX5umaJyshBUVN?cluster=devnet) |
+| Batch v1 version account | [`7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz`](https://solscan.io/account/7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz?cluster=devnet) | [Register v1](https://solscan.io/tx/3ngWfYAHBNjmkZj3qV73oij452jVwKYrNo1MSTuikv4dGWaiZV5o759d1f17NNk8zSEMD2UUkgZ5V4uQMGnv73xk?cluster=devnet) |
+| Synthetic checkpoint | [`AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech`](https://solscan.io/account/AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech?cluster=devnet) | [Append checkpoint](https://solscan.io/tx/5nS48QxcYakn7oJrjssdC2gknzFM15MVs1ffb2ZRA1SvNgjSQnqF6kHMxH5zeM6tuTncQKxzHoYcKyd4Vyzu838x?cluster=devnet) |
+
+The recorded upgrade and registry authority is `5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm`. The program uses the upgradeable loader. Check the deployed executable hash and current upgrade authority against independently trusted values before relying on the registry. The synthetic checkpoint commits to a one-file delivery that passed a local audit and recovery check. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment)
 
 ## Contract interface
-
-Program ID `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`. The deployment target is Solana Devnet with SBPFv3. This program ID is pinned in source. [Devnet program account](https://solscan.io/account/8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL?cluster=devnet) · [SBPFv3 activation](https://github.com/anza-xyz/agave/wiki/Feature-Gate-Tracker-Schedule)
-
-The initial deployment finalized at slot `530454164`. A finalized program dump matched the tested executable byte for byte. The registry, manifest, and checkpoint were then read back as finalized records through the TypeScript operator. [Deployment transaction](https://solscan.io/tx/yf6mPf2YczxYyCfKmBx6SuVQH7BhGFDemWHxKeSPp8aP6Skx6wynhcPS8E2s2Dgj4RNxpfZbAMu8tDKJS7wU5iV?cluster=devnet)
-
-| Devnet record | Account |
-| --- | --- |
-| Registry | [`G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD`](https://solscan.io/account/G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD?cluster=devnet) |
-| Batch v1 manifest | [`7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz`](https://solscan.io/account/7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz?cluster=devnet) |
-| Synthetic checkpoint | [`AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech`](https://solscan.io/account/AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech?cluster=devnet) |
-
-The deployer wallet `5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm` is the current upgrade and registry authority. The synthetic checkpoint carries an opaque commitment generated after the published SDK sealed, audited, and recovered a one-file test delivery locally.
 
 | Instruction | Exact instruction bytes | Accounts in order |
 | --- | --- | --- |
@@ -56,31 +63,43 @@ The program verifies the canonical PDA, account owner, registry authority, and e
 
 Signers, instruction timing, record sizes, version identifiers, and opaque checkpoint IDs are public. An observer can correlate activity using this information. Dataset completeness, checkpoint selection, and freshness are rules for the application.
 
-The batch v1 verifier manifest identifies the published `@qubi-protocol/sdk@0.1.2` local audit, which uses private witness keys. For this manifest, `wireSpecDigest` is SHA-256 of the exact wire specification bytes at the commit named in `wireSpecification.url`. The `verifierId` is SHA-256 of the exact manifest file bytes. [Batch v1 verifier manifest](./solana/batch-v1-verifier.json) · [Pinned wire specification](https://github.com/qubi-protocol/protocol/blob/8d22b48962ff0fec45da857053deb7fbf7d97d11/docs/PROTOCOL.md)
+The registered batch v1 verifier manifest pins the published `@qubi-protocol/sdk@0.1.2` `auditBatch` entry point and package integrity. This local audit uses private witness keys. For this manifest, `wireSpecDigest` is SHA-256 of the exact wire specification bytes at the commit named in `wireSpecification.url`. The `verifierId` is SHA-256 of the exact manifest file bytes. [Batch v1 verifier manifest](./solana/batch-v1-verifier.json) · [Pinned wire specification](https://github.com/qubi-protocol/protocol/blob/8d22b48962ff0fec45da857053deb7fbf7d97d11/docs/PROTOCOL.md)
 
 ## Build and verify
 
-From the repository root, build and test the exact source using the Cargo lockfile. Compare the resulting `.so` against a finalized Devnet program dump.
+From the repository root, build and test the registry with the Cargo workspace lockfile and Node.js 26 or newer. The local validator replay also needs the Solana CLI and `solana-test-validator` on your `PATH`.
 
 ```sh
-cargo test --manifest-path programs/qubi-registry/Cargo.toml --locked
-cargo build-sbf --manifest-path programs/qubi-registry/Cargo.toml --tools-version v1.54 --arch v3 -- --locked
-node programs/qubi-registry/tests/sbf.ts programs/qubi-registry/target/deploy/qubi_registry.so
+cargo test -p qubi-registry --locked
+CARGO_TARGET_SBPFV3_SOLANA_SOLANA_RUSTFLAGS='--remap-path-prefix=programs/qubi-registry=' \
+  cargo build-sbf --workspace --tools-version v1.54 --arch v3 -- --locked
+npm ci
+npm test
+npm run test:localnet -- target/deploy/qubi_registry.so
 ```
 
-The local replay loads the executable into a disposable validator. It checks exact record bytes, pre-funded addresses, duplicate records, invalid versions, and authority checks. The [initial registry source revision](https://github.com/qubi-protocol/protocol/commit/4038d30) builds a 70,576-byte ELF with SHA-256 `c4c0e630c31a05e5bfad8ab2843743660b670030d0e179a01ed781163d381357` using Agave's `cargo-build-sbf` 4.1.0 and platform-tools v1.54.
+The local replay checks exact record bytes, pre-funded addresses, duplicate records, invalid versions, and authority checks. It simulates transactions with test identities on the disposable validator. The original source revision built a 70,576-byte ELF with Agave `cargo-build-sbf` 4.1.0 and platform-tools v1.54. The compiler flag above normalizes paths embedded in diagnostics so the workspace build matches the deployment hash. [Localnet results](verification/localnet.json) · [Initial registry source](https://github.com/qubi-protocol/protocol/commit/4038d30d5c611e87ff920e528fd901544c00fba3) · [Deployment metadata](deployments/devnet.json)
 
-The TypeScript [registry operator](../scripts/solana/) derives canonical accounts, encodes instructions, and checks ownership and contents when reading records. It ships separately from the npm encryption SDK. With Node 26, read the public Devnet registry for a pinned authority from the repository root.
+Inspect the current ProgramData and upgrade authority, then compare the executable hash from a finalized Devnet dump against `program.executable.sha256` in the deployment metadata.
 
 ```sh
-npm ci --prefix scripts/solana
-npm --prefix scripts/solana run --silent registry -- query registry \
+solana --url devnet --commitment finalized program show \
+  8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL
+solana --url devnet --commitment finalized program dump \
+  8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL devnet-qubi_registry.so
+shasum -a 256 devnet-qubi_registry.so
+```
+
+Read the finalized registry for the pinned authority using the operator from the repository root. The operator checks the RPC genesis hash before accessing Devnet. [Registry operator guide](REGISTRY-OPERATOR.md)
+
+```sh
+npm run --silent registry -- query registry \
   --cluster devnet --authority 5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm
 ```
 
-Use `--help` for version and checkpoint reads and for writing records. Writes default to an unsigned instruction. An authorized operator can supply a local signer file with `--submit --keypair <path>` to send a transaction. The operator checks the Devnet genesis hash before sending or reading public state.
+Use `--help` for version and checkpoint queries and for writing records. Writes default to printing an unsigned instruction. An authorized operator can supply a local signer file with `--submit --keypair <path>` to send a transaction.
 
-The Devnet program uses the upgradeable loader. Pin the deployed executable hash and review the current upgrade authority before trusting the program. Program rules can change under that authority. Solana's wallet and consensus signatures are part of the separate chain trust model. Use qubi's ML-DSA owner approval and batch digest checks independently. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana post-quantum roadmap](https://solana.com/news/solana-is-going-post-quantum)
+Solana's wallet and consensus signatures are part of the chain trust model. Authenticate qubi's ML-DSA owner approval and accepted batch digest independently. [Solana post-quantum roadmap](https://solana.com/news/solana-is-going-post-quantum)
 
 ## Zero-knowledge receipts
 

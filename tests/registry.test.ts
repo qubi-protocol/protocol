@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { AccountRole, address, getAddressEncoder } from '@solana/kit';
-import { buildInstruction, canonicalAccount, decodeRecord, PROGRAM_ID, SYSTEM_PROGRAM, versionBytes } from './abi.ts';
-import { selectEndpoint } from './registry.ts';
+import { buildInstruction, canonicalAccount, decodeRecord, PROGRAM_ID, SYSTEM_PROGRAM, versionBytes } from '@qubi-protocol/registry-abi';
+import { selectEndpoint } from '../scripts/registry.ts';
 
 const authority = SYSTEM_PROGRAM;
 const registry = address('7WUAZ4x3ZhgvVw6AUdL6dYhK1kSdSttx6oBNdoaPT8JY');
@@ -91,7 +91,7 @@ test('accepts only the pinned Devnet RPC and literal loopback origins', () => {
 });
 
 test('CLI builds a Devnet instruction offline and requires explicit submission authorization', () => {
-  const path = fileURLToPath(new URL('./registry.ts', import.meta.url));
+  const path = fileURLToPath(new URL('../scripts/registry.ts', import.meta.url));
   const base = ['init', '--cluster', 'devnet', '--authority', authority];
   const offline = spawnSync(process.execPath, [path, ...base], { encoding: 'utf8' });
   assert.equal(offline.status, 0, offline.stderr);

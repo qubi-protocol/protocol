@@ -1,0 +1,7 @@
+[workspace]
+members = ["programs/qubi-registry"]
+exclude = ["research/v14/replay"]
+resolver = "2"
+
+[profile.release]
+overflow-checks = true

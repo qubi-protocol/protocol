@@ -1,0 +1,13 @@
+{
+  "network": "localnet",
+  "method": "isolated-validator-transaction-simulation",
+  "runner": "scripts/test-localnet.ts",
+  "validator": "Agave 4.2.1",
+  "programId": "8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL",
+  "executableSha256": "c4c0e630c31a05e5bfad8ab2843743660b670030d0e179a01ed781163d381357",
+  "validSimulations": 2,
+  "rejectedSimulations": 8,
+  "initializedBytes": [40, 108, 108],
+  "initialComputeUnits": 39585,
+  "prefundedComputeUnits": 42981
+}

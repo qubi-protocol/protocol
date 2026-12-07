@@ -1,0 +1,10 @@
+{
+  "name": "@qubi-protocol/registry-abi",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/abi.ts",
+  "dependencies": {
+    "@solana/kit": "8.6.0"
+  }
+}

@@ -26,6 +26,3 @@ unexpected_cfgs = { level = "warn", check-cfg = [
   'cfg(target_os, values("solana"))',
   'cfg(feature, values("custom-heap", "custom-panic"))',
 ] }
-
-[profile.release]
-overflow-checks = true

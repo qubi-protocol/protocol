@@ -1,0 +1,55 @@
+{
+  "format": "qubi/registry-deployment/v1",
+  "cluster": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "rpcUrl": "https://api.devnet.solana.com/",
+  "verificationCommitment": "finalized",
+  "program": {
+    "id": "8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL",
+    "loaderId": "BPFLoaderUpgradeab1e11111111111111111111111",
+    "programDataAddress": "6yUq9snXwQgE19XP63pXSgWrx6M8Tfb6C9vqtxCxAovB",
+    "upgradeable": true,
+    "upgradeAuthority": "5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm",
+    "deployment": {
+      "slot": 530454164,
+      "signature": "yf6mPf2YczxYyCfKmBx6SuVQH7BhGFDemWHxKeSPp8aP6Skx6wynhcPS8E2s2Dgj4RNxpfZbAMu8tDKJS7wU5iV"
+    },
+    "executable": {
+      "sourceCommit": "4038d30d5c611e87ff920e528fd901544c00fba3",
+      "architecture": "sbpfv3",
+      "cargoBuildSbfVersion": "4.1.0",
+      "platformToolsVersion": "v1.54",
+      "byteLength": 70576,
+      "sha256": "c4c0e630c31a05e5bfad8ab2843743660b670030d0e179a01ed781163d381357"
+    }
+  },
+  "registry": {
+    "address": "G9boKM1yCwAnRW8e4hvDaTjufkfGWaW4oAXUG4Wn9MBD",
+    "authority": "5ccERZFwC4CAqd2WAZUTiYLEjGvn5ApwuKYcFsPdzAfm",
+    "initializationSignature": "2HfnPBgF7BUGjsfegzanwuQa9o2RQKZbAsr9WLaK6mnfUedwudBS5J4FTqcoq1QhJNA1Wsqt3qWX5umaJyshBUVN"
+  },
+  "versions": [
+    {
+      "version": 1,
+      "address": "7Ta93st1sjbCbCCtDGF9E1j225N1nuJ3CojKtXSTusmz",
+      "wireSpecDigest": "2c424c35106d6866e95e461fe742fc16bd47cd9890f771071f8b29ca53be28cf",
+      "verifierId": "d7ec65d124a0c7f3ba9e020ac9681d57587bc016f08a4928f52a95954d5de9f1",
+      "verifierManifestPath": "docs/solana/batch-v1-verifier.json",
+      "registrationSignature": "3ngWfYAHBNjmkZj3qV73oij452jVwKYrNo1MSTuikv4dGWaiZV5o759d1f17NNk8zSEMD2UUkgZ5V4uQMGnv73xk"
+    }
+  ],
+  "syntheticCheckpoints": [
+    {
+      "version": 1,
+      "address": "AEG69UgeHx9DFDpyfLmBcKfdHjgmnDoXRQ7VcbA8Uech",
+      "recordId": "e6852200e8eac20331234733eb0b4ff79561f34360d2bf2f288e8abdf42b096a",
+      "commitment": "0a8e982b5dfe1ab9ed596d73e79fae8c331e5553d13878105f8b88bdfba028dc",
+      "appendSignature": "5nS48QxcYakn7oJrjssdC2gknzFM15MVs1ffb2ZRA1SvNgjSQnqF6kHMxH5zeM6tuTncQKxzHoYcKyd4Vyzu838x"
+    }
+  ],
+  "scope": {
+    "purpose": "research",
+    "deliveryVerification": "off-chain",
+    "onChainProofVerification": false
+  }
+}

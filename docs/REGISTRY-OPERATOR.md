@@ -1,8 +1,8 @@
 # qubi Solana registry operator
 
-This standalone Node.js 26 tool builds instructions for the Rust program `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`, optionally submits them with an explicit local authority keypair, and reads finalized registry records. The program stores opaque digests and accepts writes through authority-signed transactions. The SDK handles encryption and recovery off-chain.
+The Node.js 26 registry operator builds instructions for the Rust program `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`, optionally submits them with an explicit local authority keypair, and reads finalized registry records. The program stores opaque digests and accepts writes through authority-signed transactions.
 
-From this directory, install the pinned Solana Kit dependencies and see the command line reference.
+From the protocol repository root, install the pinned workspace dependencies and see the command line reference.
 
 ```sh
 npm ci
