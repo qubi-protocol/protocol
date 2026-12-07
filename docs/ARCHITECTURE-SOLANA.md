@@ -5,19 +5,26 @@ The qubi registry lets an authorized publisher register a wire version and appen
 The registry authenticates its publishing authority and checks that each checkpoint names a registered version. Delivery files, recipient lists, keys, owner approval, and proof verification stay off-chain. The delivery owner and registry publisher serve independent roles. [Batch v1 wire specification](./PROTOCOL.md)
 
 ```mermaid
-flowchart LR
-    subgraph Private[Application and auditor]
-        Owner[Owner signs file inventory] --> Seal[Sender seals delivery]
-        Seal --> Open[Recipient opens authorized file]
-        Seal --> Commit[Application commits to exact delivery]
-        Owner --> Audit[Auditor verifies approval, delivery, and commitment opening]
-        Seal --> Audit
-    end
-    subgraph Public[Solana Devnet]
-        Version[Publisher registers wire and verifier digests] --> Checkpoint[Publisher appends checkpoint]
-    end
-    Commit -->|Opaque commitment| Checkpoint
-    Checkpoint -->|Finalized record| Audit
+---
+config:
+  sequence:
+    width: 76
+    actorMargin: 16
+    height: 42
+    diagramMarginX: 8
+    noteFontSize: 14
+    messageFontSize: 14
+    mirrorActors: false
+---
+sequenceDiagram
+    participant C as Client
+    participant S as Solana
+    Note over C,S: Publisher signs the writes
+    C->>S: Register version
+    C->>S: Append commitment
+    C->>S: Auditor reads records
+    S-->>C: Finalized state
+    Note over C,S: Verify delivery<br/>and opening off-chain
 ```
 
 The Rust program defines the account and instruction formats. The TypeScript registry package derives addresses, encodes instructions, and decodes records for the operator. Tests check the TypeScript ABI. A disposable validator checks the compiled Rust program. [Rust program](../programs/qubi-registry/) · [TypeScript registry package](../packages/registry/) · [Operator](../scripts/registry.ts) · [Operator tests](../tests/registry.test.ts) · [Local validator replay](../scripts/test-localnet.ts)

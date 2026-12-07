@@ -16,15 +16,25 @@ npm run replay:v14
 If the locked Rust dependencies are cached, use `npm run replay:v14 -- --offline`. The runner uses a native verifier build. It needs neither a RISC Zero guest toolchain nor a prover. A successful run reports `accepted_primary` and `rejected_alternate` for both `generic` and `grouped`. The clone includes one synthetic approval for each of two valid slots. Each archived receipt covers the same primary slot.
 
 ```mermaid
-flowchart LR
-  Public[Fixture enrollment, approval, and literal delivery] --> Checks[Authenticate public keys and signatures]
-  Public --> Prep[Recompute public ML-KEM preprocessing]
-  Checks --> Journal[Rebuild expected journal bytes]
-  Prep --> Journal
-  ELF[Archived guest ELF and compatibility kernel] --> Native[Composite receipt verifier]
-  Journal --> Native
-  Receipt[Archived receipt] --> Native
-  Native --> Result[Primary accepts and alternate rejects]
+---
+config:
+  sequence:
+    width: 96
+    actorMargin: 24
+    diagramMarginX: 8
+    noteFontSize: 14
+    messageFontSize: 14
+    mirrorActors: false
+---
+sequenceDiagram
+    participant A as Auditor
+    participant V as Verifier
+    Note over A,V: Verify pins and signatures<br/>and recompute ML-KEM prep
+    A->>A: Rebuild journal
+    A->>V: Journal and receipt
+    Note over A,V: Pin guest image ID<br/>and composite parameters
+    V-->>A: Primary accepted
+    V-->>A: Alternate rejected
 ```
 
 The replay authenticates the ML-DSA-65 enrollment and owner approval with the fixture's public keys. It checks the exact raw ML-KEM-768 key against the fixture pin and independently recomputes 3,488 bytes of public preprocessing. Those bytes are `SHA3-256(ek)` followed by the transposed expanded ML-KEM matrix, packed at 12 bits per coefficient. The replay reconstructs the literal journal using the shared `qubi/v13/` frame namespace. The native verifier checks the exact journal bytes, pinned image and composite parameters with developer mode disabled.
