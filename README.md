@@ -13,6 +13,10 @@ An owner approves the exact files and the people allowed to open each one. qubi 
 For example, a company can approve three reports for two departments. A full audit checks that all three reports arrived, that their contents match what the owner approved, and that each report reaches the right department. The company can also post a checkpoint on Solana so an auditor can match the delivery to a public record without putting the reports on-chain.
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant O as Owner
     participant S as Sender
@@ -44,6 +48,10 @@ The owner signs an inventory commitment and one recipient policy per item. The s
 | Commitments and wire digests | SHA3-384 | Domain-separated preimages and canonical UTF-8 array encodings |
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant O as Owner
     participant S as Sender
@@ -85,6 +93,10 @@ Eight sequence diagrams trace the authenticated bytes from owner approval to rec
 The application authenticates the owner, batch ID, epoch, and inventory digest through a trusted channel. The owner signs both the inventory commitment and the individual recipient policies. Policy openings use a fresh 32-byte salt and commit to sorted recipient fingerprints in the allowlist domain. The separate inventory salt binds ordered item IDs, plaintext hashes, and policy hashes. Each policy signature binds the suite, batch and item scope, epoch, and allowlist commitment. [Canonical encodings and commitments](docs/PROTOCOL.md#commitments-and-digests)
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant O as Owner
     participant T as Trusted application
@@ -105,6 +117,10 @@ sequenceDiagram
 ### Seal the approved bytes
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant S as Sender
     participant C as Local crypto runtime
@@ -134,6 +150,10 @@ wrapKey_i = HKDF-SHA384(ss_i, salt = artifactId, length = 32,
 ### Audit completeness and recovery
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant T as Trusted application
     participant A as Witness auditor
@@ -171,6 +191,10 @@ The witness auditor runs its cryptographic calls locally. The private inventory 
 The recipient starts with its own ML-KEM-768 private key and an independently accepted batch digest. The sender supplies the sealed batch. The accepted digest comes from the audit authority or a trusted equivalent decision. [Recovery and acceptance rules](docs/PROTOCOL.md#acceptance-conditions)
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant A as Audit authority
     participant T as Delivery transport
@@ -196,6 +220,10 @@ The accepted digest binds the recipient to the prior full audit. Opening one slo
 Every registry write goes through the pinned program and requires the publishing authority to sign. Each record occupies its own account. Version and checkpoint writes use nonzero versions. Each 32-byte digest or ID field must be nonzero. A checkpoint ID is unique across versions in the same registry. The optional Solana checkpoint lets an auditor check that the publisher recorded a commitment. [Instruction tags, seeds, and exact account layouts](docs/ARCHITECTURE-SOLANA.md#contract-interface)
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant P as Publisher
     participant G as Rust registry
@@ -222,6 +250,10 @@ sequenceDiagram
 Authenticate the chain and publisher independently of the owner and verifier. The auditor joins the finalized registry records to the exact encrypted batch using an authenticated commitment opening, then runs the applicable off-chain verification. [Finalized Devnet deployment](docs/deployments/devnet.json)
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant A as Auditor
     participant D as Devnet RPC
@@ -250,6 +282,10 @@ sequenceDiagram
 V14 is an off-chain experiment for one encrypted byte and one recipient. The trust setting below is specific to the archived fixtures. The registry publishes commitments independently.
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant F as Public fixture archive
     participant H as TypeScript audit host
@@ -271,6 +307,10 @@ The fixture supplies trust pins for this synthetic replay. The TypeScript host c
 ### Verify the archived V14 receipts
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant F as Public receipt archive
     participant H as TypeScript audit host

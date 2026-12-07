@@ -5,6 +5,10 @@ The qubi registry lets an authorized publisher register a wire version and appen
 The registry authenticates its publishing authority and checks that each checkpoint names a registered version. Delivery files, recipient lists, keys, owner approval, and proof verification stay off-chain. The delivery owner and registry publisher serve independent roles. [Batch v1 wire specification](./PROTOCOL.md)
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant P as Publisher
     participant D as Solana Devnet

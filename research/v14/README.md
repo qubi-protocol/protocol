@@ -16,6 +16,10 @@ npm run replay:v14
 If the locked Rust dependencies are cached, use `npm run replay:v14 -- --offline`. The runner uses a native verifier build. It needs neither a RISC Zero guest toolchain nor a prover. A successful run reports `accepted_primary` and `rejected_alternate` for both `generic` and `grouped`. The clone includes one synthetic approval for each of two valid slots. Each archived receipt covers the same primary slot.
 
 ```mermaid
+---
+config:
+  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
+---
 sequenceDiagram
     participant F as Public archive
     participant A as Audit host
