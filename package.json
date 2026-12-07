@@ -1,6 +1,6 @@
 {
   "name": "@qubi-protocol/sdk",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "qubi research-alpha Node.js SDK and CLI for owner-approved, post-quantum encrypted file delivery",
   "keywords": ["post-quantum", "ml-kem", "ml-dsa", "encryption", "sdk", "cli"],
   "type": "module",

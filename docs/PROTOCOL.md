@@ -1,6 +1,6 @@
 # Batch v1 wire format and verification
 
-This specification describes the `sdk/` implementation. The V14 receipt serializes a separate one-recipient research statement. See the [archived experiment](../research/v14/README.md).
+This specification describes the `sdk/` implementation. The V14 receipt serializes a separate one-recipient research statement. See the [archived experiment](https://github.com/qubi-protocol/protocol/tree/v0.1.2/research/v14).
 
 ## Roles and trust inputs
 
