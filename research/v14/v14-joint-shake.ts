@@ -19,46 +19,78 @@ const RC = [
   0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n,
 ];
 
-const position = (x, y, z) => 64 * (x + 5 * y) + z;
+const position = (x: number, y: number, z: number) => 64 * (x + 5 * y) + z;
+
+interface Wire {
+  form: bigint;
+  samples: number;
+}
+
+interface Product {
+  product: Wire;
+  coordinate: number;
+  site: number;
+  lowWasLeft: boolean;
+}
+
+interface RoundStats {
+  products: number;
+  duplicates: number;
+  crossPositionDuplicates: number;
+  swappedFactorDuplicates: number;
+  constantFolds: number;
+  selfFolds: number;
+}
+
+function emptyStats(): RoundStats {
+  return {
+    products: 0, duplicates: 0, crossPositionDuplicates: 0, swappedFactorDuplicates: 0,
+    constantFolds: 0, selfFolds: 0,
+  };
+}
 
 class JointBooleanCircuit {
-  constructor(fixtures, trackRepresentatives) {
-    this.allFixtures = (1 << fixtures.length) - 1;
-    this.zero = { form: 0n, samples: 0 };
-    this.one = { form: 1n, samples: this.allFixtures };
+  readonly zero: Wire = { form: 0n, samples: 0 };
+  readonly one: Wire;
+  readonly seed: Wire[];
+  readonly counts: RoundStats[] = [];
+  secondRepresentatives: number[] | null = null;
+  private readonly trackRepresentatives: boolean;
+  private nextAtom = SEED_BITS + 1;
+  private roundStart: number | null = null;
+  private mostRecentAtomFloor = 0n;
+  private products = new Map<bigint, Map<bigint, Product>>();
+  private stats = emptyStats();
+  private representatives: number[] | null = null;
+
+  constructor(fixtures: readonly Buffer[], trackRepresentatives: boolean) {
+    this.one = { form: 1n, samples: (1 << fixtures.length) - 1 };
     this.seed = Array.from({ length: SEED_BITS }, (_, bit) => ({
       form: 1n << BigInt(bit + 1),
       samples: fixtures.reduce((all, seed, index) => all | (((seed[bit >> 3] >> (bit & 7)) & 1) << index), 0),
     }));
-    this.nextAtom = SEED_BITS + 1;
-    this.roundStart = null;
-    this.counts = [];
     this.trackRepresentatives = trackRepresentatives;
-    this.secondRepresentatives = null;
   }
 
   beginRound() {
     this.mostRecentAtomFloor = this.roundStart === null ? 0n : (1n << BigInt(this.roundStart));
     this.roundStart = this.nextAtom;
     this.products = new Map();
-    this.stats = {
-      products: 0, duplicates: 0, crossPositionDuplicates: 0, swappedFactorDuplicates: 0,
-      constantFolds: 0, selfFolds: 0,
-    };
+    this.stats = emptyStats();
     this.counts.push(this.stats);
     this.representatives = this.trackRepresentatives && this.counts.length === 2 ? [] : null;
     if (this.representatives) this.secondRepresentatives = this.representatives;
   }
 
-  xor(left, right) {
+  xor(left: Wire, right: Wire): Wire {
     return { form: left.form ^ right.form, samples: left.samples ^ right.samples };
   }
 
-  not(wire) {
+  not(wire: Wire): Wire {
     return this.xor(wire, this.one);
   }
 
-  and(left, right, coordinate, site) {
+  and(left: Wire, right: Wire, coordinate: number, site: number): Wire {
     const leftConstant = left.form & 1n;
     const rightConstant = right.form & 1n;
     const u = leftConstant ? this.not(left) : left;
@@ -69,7 +101,7 @@ class JointBooleanCircuit {
       return rightConstant ? left : this.zero;
     }
 
-    let product;
+    let product: Wire;
     if (u.form === v.form) {
       this.stats.selfFolds++;
       product = u;
@@ -110,7 +142,7 @@ class JointBooleanCircuit {
   }
 }
 
-function initialState(circuit, nonce) {
+function initialState(circuit: JointBooleanCircuit, nonce: number): Wire[] {
   const padded = Buffer.alloc(200);
   padded[32] = nonce;
   padded[33] = 0x1f;
@@ -121,9 +153,9 @@ function initialState(circuit, nonce) {
   });
 }
 
-function linearLayer(circuit, state) {
-  const columns = Array.from({ length: 5 }, () => Array(64).fill(circuit.zero));
-  const result = Array(1600);
+function linearLayer(circuit: JointBooleanCircuit, state: readonly Wire[]): Wire[] {
+  const columns = Array.from({ length: 5 }, () => Array<Wire>(64).fill(circuit.zero));
+  const result = Array<Wire>(1600);
   for (let x = 0; x < 5; x++) {
     for (let y = 0; y < 5; y++) {
       for (let z = 0; z < 64; z++) columns[x][z] = circuit.xor(columns[x][z], state[position(x, y, z)]);
@@ -141,8 +173,8 @@ function linearLayer(circuit, state) {
   return result;
 }
 
-function nonlinearLayer(circuit, state, iota, branch, outputBits) {
-  const result = Array(outputBits);
+function nonlinearLayer(circuit: JointBooleanCircuit, state: readonly Wire[], iota: bigint, branch: number, outputBits: number): Wire[] {
+  const result = Array<Wire>(outputBits);
   // Ascending site order makes each product representative its lowest site.
   for (let y = 0; y < 5; y++) {
     for (let x = 0; x < 5; x++) {
@@ -162,7 +194,15 @@ function nonlinearLayer(circuit, state, iota, branch, outputBits) {
   return result;
 }
 
-function compile(fixtures, nonces, rounds, { trackRepresentatives = false, squeezeOnly = false } = {}) {
+interface CompileOptions {
+  trackRepresentatives?: boolean;
+  squeezeOnly?: boolean;
+}
+
+function compile(
+  fixtures: readonly Buffer[], nonces: readonly number[], rounds: number,
+  { trackRepresentatives = false, squeezeOnly = false }: CompileOptions = {},
+) {
   const circuit = new JointBooleanCircuit(fixtures, trackRepresentatives);
   let states = nonces.map((nonce) => initialState(circuit, nonce));
   for (const [index, iota] of RC.slice(0, rounds).entries()) {
@@ -174,7 +214,7 @@ function compile(fixtures, nonces, rounds, { trackRepresentatives = false, squee
   return { stats: circuit.counts, finalSamples, secondRepresentatives: circuit.secondRepresentatives };
 }
 
-function nativeChecks(fixtures, outputs) {
+function nativeChecks(fixtures: readonly Buffer[], outputs: readonly (readonly number[])[]): number {
   let matched = 0;
   for (const [fixtureIndex, seed] of fixtures.entries()) {
     for (const nonce of NONCES) {
@@ -196,7 +236,7 @@ const trackRepresentatives = arguments_.includes('--round-two-map');
 const squeezeOnly = arguments_.includes('--squeeze-only');
 const positional = arguments_.filter((argument) => !['--round-two-map', '--squeeze-only'].includes(argument));
 const [roundsArgument, ...unknownArguments] = positional;
-assert.equal(unknownArguments.length, 0, 'usage: node v14-joint-shake.mjs [rounds] [--round-two-map] [--squeeze-only]');
+assert.equal(unknownArguments.length, 0, 'usage: node v14-joint-shake.ts [rounds] [--round-two-map] [--squeeze-only]');
 const rounds = roundsArgument === undefined ? RC.length : Number(roundsArgument);
 assert(Number.isInteger(rounds) && rounds >= 1 && rounds <= RC.length, 'rounds must be in [1, 24]');
 assert(!trackRepresentatives || rounds >= 2, 'round-two map requires at least two rounds');
@@ -222,6 +262,7 @@ const rows = joint.stats.map((counts, index) => ({
 assert.equal(rows[0].jointProducts, 1600);
 if (rounds > 1) assert(rows[1].jointProducts <= 3086);
 if (trackRepresentatives) {
+  assert(joint.secondRepresentatives);
   assert.equal(joint.secondRepresentatives.length, NONCES.length * 1600);
   for (const [site, representative] of joint.secondRepresentatives.entries()) {
     assert(Number.isInteger(representative) && representative <= site);

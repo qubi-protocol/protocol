@@ -42,12 +42,12 @@ The fixture pins authorize this synthetic replay. Authenticate independently sup
 
 ## Reproduce the compiler comparison
 
-From the repository root run the following. The JavaScript circuit checks 70 seed and nonce combinations against Node's SHAKE256 in each mode.
+From the repository root run the following. The TypeScript circuit checks 70 seed and nonce combinations against Node's SHAKE256 in each mode. Node.js 26 executes these scripts directly. After installing the repository's development dependencies, use `npx --no-install tsc -p tsconfig.research.json` to check the compiler replay and public verifier wrapper without emitting files.
 
 ```sh
-node research/v14/v14-joint-shake.mjs
-node research/v14/v14-joint-shake.mjs --squeeze-only
-node research/v14/v14-joint-shake.mjs 2 --round-two-map
+node research/v14/v14-joint-shake.ts
+node research/v14/v14-joint-shake.ts --squeeze-only
+node research/v14/v14-joint-shake.ts 2 --round-two-map
 ```
 
 | Seven SHAKE256 noise calls | Separate calls | Joint generic | V13 grouping |

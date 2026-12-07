@@ -29,6 +29,23 @@ A verifier could independently obtain the sealed artifact and a matching commitm
 
 An anchor design would need domain separation, explicit version framing, and a hiding commitment where an observer could otherwise guess the input. Store only the commitment and the public fields needed to check inclusion. Keep files, keys, recipient rosters, private inventory data, and proof streams off-chain. Transaction timing and signer activity are public and can still correlate deliveries.
 
+## A registry worth building
+
+Give a future registry two narrowly defined records.
+
+| Record | Public fields | Rule |
+| --- | --- | --- |
+| Protocol version | Format version, hash of the published specification or verifier manifest, activation status | Authorized governance can append a version and mark it deprecated. An existing version always names the same specification. |
+| Delivery checkpoint | Opaque record ID, registered format version, hiding commitment, optional predecessor | The registry records an append-only history. A replacement references the prior record, and clients decide which version they trust. |
+
+Start with a testnet pilot that only proves a commitment was recorded. Require clients to authenticate the public protocol version, the on-chain record, the exact off-chain delivery, and the owner's ML-DSA approval. Measure the cost and the privacy impact before exposing any real customer identifiers. Explicitly decide who may append versions and checkpoints, and how a client rejects a stale or revoked record. A consensus ledger orders records without deciding whether an authorized owner picked the correct file.
+
+## Where zero-knowledge proof verification fits
+
+A private-delivery verifier needs a versioned statement about the exact canonical delivery, the owner's signed approval, and each required recipient recovery route. Its public inputs can include hiding commitments and a verifier identity. Its witness contains private approval openings, the exact file bytes, and the secrets needed to justify correct construction. Privacy and recovery soundness need to be established for the same proof system, implementation, parameters, and allowed leakage.
+
+The V14 archive exercises this approach for a private one-byte delivery with one recipient. Build and evaluate a batch proof off-chain before selecting an on-chain verification mechanism. A future registry can pin a verifier manifest and a delivery commitment even if the proof itself is checked off-chain. A client must understand which guarantees it checked. [V14 research replay](../research/v14/README.md) · [Current security scope](../SECURITY.md)
+
 ## Upgradeability and quantum security
 
 An upgradeable Solana program has an authority that can change its behavior. An immutable program removes that authority. It can still contain a bug and depends on the chain's security and availability. If a public registry becomes necessary, first evaluate versioned immutable programs with explicit client pins. If in-place upgrades are an operational requirement, document which keys can authorize an upgrade, how reviewers can reproduce the deployed binary, and how clients decide when to trust a change. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana verified builds](https://solana.com/developers/docs/core/programs/verified-builds)

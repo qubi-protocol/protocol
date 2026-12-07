@@ -138,7 +138,7 @@ The V14 experiment produced two receipts for one encrypted byte and one recipien
 
 ## Source checks
 
-From a source checkout, `npm test` builds the strict TypeScript implementation and runs 24 conformance and symbolic checks. `npm run test:json --silent` emits newline-delimited test events. The archived V14 Rust verifier and JavaScript research replays retain their reference sources. Native replay also requires Rust and Cargo.
+From a source checkout, `npm test` builds the strict TypeScript implementation and runs 24 conformance and symbolic checks. `npm run test:json --silent` emits newline-delimited test events. The V14 research host scripts run as TypeScript on Node.js 26, while the archived native verifier still uses Rust and Cargo.
 
 ```sh
 npm ci

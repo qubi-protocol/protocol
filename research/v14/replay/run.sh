@@ -13,5 +13,5 @@ for artifact in public.json guest.elf generic-receipt.json grouped-receipt.json;
 done
 
 cargo build --locked --release --manifest-path "$here/Cargo.toml" --target-dir "$target" "$@"
-QUBI_V14_REPLAY_ELF="$results/guest.elf" node "$here/replay.mjs" \
+QUBI_V14_REPLAY_ELF="$results/guest.elf" node "$here/replay.ts" \
     "$target/release/qubi-v14-public-replay" "$results"

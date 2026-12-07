@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "research",
+    "noEmit": true,
+    "declaration": false,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["research/v14/v14-joint-shake.ts", "research/v14/replay/replay.ts"]
+}
