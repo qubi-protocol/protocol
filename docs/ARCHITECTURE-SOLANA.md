@@ -1,55 +1,64 @@
-# qubi deployment model
+# qubi on Solana Testnet
 
-Keep encryption, recipient recovery, and verification independent of Solana. Consider an optional Solana anchor when multiple organizations need a shared public record of delivery commitments.
+qubi can record a public fingerprint of a private delivery. The Rust registry lets an authority register a protocol version and add a checkpoint under that version. An auditor can check when the checkpoint reached the ledger and compare it with a commitment opened by the application.
 
-## What each layer owns
-
-| Layer | Responsibility |
-| --- | --- |
-| Batch v1 specification | Defines the canonical delivery bytes, signed inventory, approved recovery entries, trust pins, and acceptance checks. Implementations in other languages can follow the same rules. |
-| TypeScript protocol implementation | Encodes and validates those records. It uses ML-KEM-768 for recipient key establishment, ML-DSA-65 for owner approvals, and authenticated symmetric encryption for file contents. |
-| npm SDK and CLI | Expose the reference implementation to applications and operators. An integration can keep its existing object store, API, or transfer service. |
-| Public proof research | Replays the pinned V14 experiment. The concrete verifier's quantum soundness and transcript privacy remain open. |
-| Optional Solana anchor | Could publish an opaque commitment and format version that other organizations can check for ledger inclusion and ordering. |
-
-See the [batch v1 wire specification](./PROTOCOL.md), [NIST ML-KEM standard](https://csrc.nist.gov/pubs/fips/203/final), and [NIST ML-DSA standard](https://csrc.nist.gov/pubs/fips/204/final).
+The files, recipient list, keys, and zero-knowledge proof stay off-chain. Encryption and owner approval work without Solana. The registry checks who may publish a record and whether it names a registered version. Recovery and proof verification are checks the auditor runs separately.
 
 ```mermaid
 flowchart LR
-    Owner[Owner signs approval] --> Seal[Sender seals files for approved recipients]
-    Seal --> Storage[Existing storage or transfer service]
-    Storage --> Open[Recipient authenticates and recovers the file]
-    Storage --> Audit[Verifier checks trust pins and delivery]
-    Audit -. Optional commitment only .-> Solana[Solana inclusion and ordering]
+    Owner[Owner signs the file inventory] --> Seal[Sender seals approved files]
+    Seal --> Delivery[Encrypted delivery in existing storage]
+    Delivery --> Recover[Recipient authenticates and opens one file]
+    Delivery --> Audit[Auditor runs the pinned off-chain checks]
+    Seal --> Commit[Application commits to the exact delivery]
+    Commit --> Registry[Authorized publisher appends a Testnet checkpoint]
+    Registry --> Audit
 ```
 
-## What an anchor could establish
+The layout follows Veyro's separation of on-chain programs and application clients. The qubi registry is in `programs/qubi-registry/`. The TypeScript delivery SDK implements [batch v1](./PROTOCOL.md) in `src/protocol/`. [Veyro protocol repository](https://github.com/veyro-real/veyro-protocol)
 
-A verifier could independently obtain the sealed artifact and a matching commitment opening. It would verify the owner approval and check the exact protocol version and delivery under its own trust configuration. A matching finalized transaction would add evidence that someone published that commitment by the relevant ledger position. The verifier would still need to establish that a file was approved, that an intended recipient can recover it, and that any public proof is valid.
+## Contract interface
 
-An anchor design would need domain separation, explicit version framing, and a hiding commitment where an observer could otherwise guess the input. Store only the commitment and the public fields needed to check inclusion. Keep files, keys, recipient rosters, private inventory data, and proof streams off-chain. Transaction timing and signer activity are public and can still correlate deliveries.
+Program ID `8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL`. The deployment target is Solana Testnet with SBPFv3. This program ID is pinned in source. Check the Explorer for the current deployment state. [Testnet program account](https://explorer.solana.com/address/8Ycr8zFYo8EK3McFW5erzBkSJWGpXgpF54s6WKB6FoEL?cluster=testnet) · [SBPFv3 rollout](https://solana.com/upgrades/sbpfv3-programs)
 
-## A registry worth building
-
-Give a future registry two narrowly defined records.
-
-| Record | Public fields | Rule |
+| Instruction | Exact instruction bytes | Accounts in order |
 | --- | --- | --- |
-| Protocol version | Format version, hash of the published specification or verifier manifest, activation status | Authorized governance can append a version and mark it deprecated. An existing version always names the same specification. |
-| Delivery checkpoint | Opaque record ID, registered format version, hiding commitment, optional predecessor | The registry records an append-only history. A replacement references the prior record, and clients decide which version they trust. |
+| Initialize | `00` | Authority (`SW`), registry (`W`), system program (`R`) |
+| Register version | `01 \| u32le(version) \| wireSpecDigest[32] \| verifierId[32]` | Authority (`SW`), registry (`R`), version (`W`), system program (`R`) |
+| Append checkpoint | `02 \| u32le(version) \| recordId[32] \| commitment[32]` | Authority (`SW`), registry (`R`), version (`R`), checkpoint (`W`), system program (`R`) |
 
-Veyro separates its core and SDK packages, on-chain programs, and integration tests. qubi already separates the wire implementation in `src/protocol/` from its public interface in `src/sdk/`. A registry would get its own `programs/qubi-registry/` workspace, a typed client, and integration tests for version authorization, append-only history, and off-chain verification. A version record or program ID must tell a client which verification rules it is using. [Veyro repository structure](https://github.com/veyro-real/veyro-protocol)
+`SW` is writable signer, `W` is writable, and `R` is read-only. The authority is a funded system account and pays record rent. Version zero and all-zero 32-byte fields are invalid. Instruction tags and seeds are literal bytes. An existing program-owned record cannot be overwritten. A checkpoint is unique by record ID within one registry, across all versions.
 
-Start with a testnet pilot that only proves a commitment was recorded. Require clients to authenticate the public protocol version, the on-chain record, the exact off-chain delivery, and the owner's ML-DSA approval. Measure the cost and the privacy impact before exposing any real customer identifiers. Explicitly decide who may append versions and checkpoints, and how a client rejects a stale or revoked record. A consensus ledger orders records without deciding whether an authorized owner picked the correct file.
+| Record | PDA seeds in order | Exact account bytes |
+| --- | --- | --- |
+| Registry | `registry`, authority public key | `QUBIREG1 \| authority[32]` (40 bytes) |
+| Version | `version`, registry public key, `u32le(version)` | `QUBIVER1 \| registry[32] \| u32le(version) \| wireSpecDigest[32] \| verifierId[32]` (108 bytes) |
+| Checkpoint | `checkpoint`, registry public key, `recordId[32]` | `QUBICPT1 \| registry[32] \| u32le(version) \| recordId[32] \| commitment[32]` (108 bytes) |
 
-## Where zero-knowledge proof verification fits
+The program verifies the canonical PDA, account owner, registry authority, and exact version account before an append. It funds newly allocated accounts to the rent-exempt minimum. A pre-funded, empty system-owned PDA can still initialize. The contract exposes creation instructions only. Changing publishers requires clients to pin a different authority and registry.
 
-A private-delivery verifier needs a versioned statement about the exact canonical delivery, the owner's signed approval, and each required recipient recovery route. Its public inputs can include hiding commitments and a verifier identity. Its witness contains private approval openings, the exact file bytes, and the secrets needed to justify correct construction. Privacy and recovery soundness need to be established for the same proof system, implementation, parameters, and allowed leakage.
+## Auditing an anchored delivery
 
-The V14 archive exercises this approach for a private one-byte delivery with one recipient. Build and evaluate a batch proof off-chain before selecting an on-chain verification mechanism. A future registry can pin a verifier manifest and a delivery commitment even if the proof itself is checked off-chain. A client must understand which guarantees it checked. [V14 research replay](../research/v14/README.md) · [Current security scope](../SECURITY.md)
+1. Pin the chain, program ID, publisher authority, and accepted version manifest independently. Derive all addresses from those pins. Read the account with finalized commitment and check its owner, exact length, discriminator, and fields.
+2. Authenticate the spec and verifier manifest by hashing their exact published bytes using the manifest's hash definition. The registry stores their 32-byte identifiers and treats the values as opaque.
+3. Ask the application for the delivery and its private commitment opening. Recompute the commitment over the exact delivery with the approved framing and compare it with the checkpoint. Use a fresh private random opening to protect low-entropy metadata, and use unrelated random checkpoint IDs. Never publish the opening or use an email, file name, or predictable counter as a checkpoint ID.
+4. Authenticate the owner's approval and run the pinned off-chain verifier. Ledger inclusion tells the auditor that the publisher registered a commitment. Correct recovery and private-file claims depend on the separate delivery verifier.
 
-## Upgradeability and quantum security
+Signers, instruction timing, record sizes, version identifiers, and opaque checkpoint IDs are public. An observer can correlate activity using this information. Dataset completeness, checkpoint selection, and freshness are rules for the application.
 
-An upgradeable Solana program has an authority that can change its behavior. An immutable program removes that authority. It can still contain a bug and depends on the chain's security and availability. If a public registry becomes necessary, first evaluate versioned immutable programs with explicit client pins. If in-place upgrades are an operational requirement, document which keys can authorize an upgrade, how reviewers can reproduce the deployed binary, and how clients decide when to trust a change. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana verified builds](https://solana.com/developers/docs/core/programs/verified-builds)
+The [batch v1 verifier manifest](./solana/batch-v1-verifier.json) pins the published SDK's local audit. For this manifest, `wireSpecDigest` is SHA-256 of the referenced Markdown file and `verifierId` is SHA-256 of the exact manifest file bytes. A local audit uses private witness keys. The manifest describes the application verifier that uses those keys.
 
-As of December 2026, Solana describes Ed25519 and BLS12-381 as current parts of its security model and announces a post-quantum migration plan. A future rollout or an on-chain commitment supplies no security guarantee for today's qubi delivery. Keep ML-DSA owner authorization and revision checks independent of wallet signatures. [Solana's December 2026 post-quantum update](https://solana.com/news/solana-is-going-post-quantum)
+## Build and verify
+
+From the repository root, build and test the exact source using the Cargo lockfile. Treat the resulting `.so` as the executable to compare against a finalized Testnet program dump.
+
+```sh
+cargo test --manifest-path programs/qubi-registry/Cargo.toml --locked
+cargo build-sbf --manifest-path programs/qubi-registry/Cargo.toml --tools-version v1.54 --arch v3 -- --locked
+```
+
+The Testnet program uses the upgradeable loader. Pin the deployed executable hash and review the current upgrade authority before trusting the program. Program rules can change under that authority. Solana's wallet and consensus signatures are part of the separate chain trust model. Use qubi's ML-DSA owner approval and batch digest checks independently. [Solana program deployment](https://solana.com/developers/docs/core/programs/program-deployment) · [Solana post-quantum roadmap](https://solana.com/news/solana-is-going-post-quantum)
+
+## Zero-knowledge receipts
+
+The V14 research replay verifies an off-chain proof for one encrypted byte and one recipient. It binds the proof to the exact archived delivery and rejects a receipt checked against a second delivery. The receipt's exact quantum soundness and transcript privacy remain open. The Testnet registry records commitments and version IDs. An on-chain proof verifier would require a subsequent construction with its own review and tests. [V14 replay](../research/v14/README.md) · [Security scope](../SECURITY.md)

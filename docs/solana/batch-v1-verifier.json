@@ -1,0 +1,17 @@
+{
+  "format": "qubi/registry-verifier-manifest/v1",
+  "wireVersion": 1,
+  "hashAlgorithm": "sha256",
+  "wireSpecification": {
+    "url": "https://raw.githubusercontent.com/qubi-protocol/protocol/8d22b48962ff0fec45da857053deb7fbf7d97d11/docs/PROTOCOL.md",
+    "sha256": "2c424c35106d6866e95e461fe742fc16bd47cd9890f771071f8b29ca53be28cf"
+  },
+  "verifier": {
+    "kind": "off-chain-local-audit",
+    "entryPoint": "auditBatch",
+    "package": "@qubi-protocol/sdk",
+    "version": "0.1.2",
+    "integrity": "sha512-QELoXum4Rs5pXsTmV59oJq85QQKeAl8gaGiV6bO/H9coLySbP4zK1osszDySmlmY3Wq6es5invWjRpAGD75yjw==",
+    "requiresPrivateWitness": true
+  }
+}

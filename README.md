@@ -14,8 +14,9 @@ The installed package uses private witness keys for local audits. Use synthetic 
 | TypeScript reference implementation | [src/protocol](src/protocol) | Encodes, signs, seals, audits and opens batch v1 and individual envelopes. |
 | Published SDK and CLI | [src/sdk](src/sdk) and [src/cli](src/cli) | Exposes the application API and the operator workflow. The build emits ESM and TypeScript declarations. |
 | Public proof research | [research/v14](research/v14) | Replays the archived one-recipient V14 experiment using the pinned verifier. |
+| Solana Testnet registry | [programs/qubi-registry](programs/qubi-registry) | Records authorized protocol versions and opaque delivery checkpoints. |
 
-The [frontend](https://github.com/qubi-protocol/frontend) and [Express service](https://github.com/qubi-protocol/backend) are application integrations. The [deployment model](docs/ARCHITECTURE-SOLANA.md) describes possible optional ledger anchoring separately from batch v1.
+The [frontend](https://github.com/qubi-protocol/frontend) uses the [Next.js API](https://github.com/qubi-protocol/backend) and the published SDK. See the [Solana registry architecture](docs/ARCHITECTURE-SOLANA.md) for the binary interface and how a Testnet checkpoint fits into an off-chain audit.
 
 ## Install
 
