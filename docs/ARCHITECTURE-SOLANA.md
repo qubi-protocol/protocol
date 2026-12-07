@@ -5,25 +5,26 @@ The qubi registry lets an authorized publisher register a wire version and appen
 The registry authenticates its publishing authority and checks that each checkpoint names a registered version. Delivery files, recipient lists, keys, owner approval, and proof verification stay off-chain. The delivery owner and registry publisher serve independent roles. [Batch v1 wire specification](./PROTOCOL.md)
 
 ```mermaid
----
-config:
-  themeCSS: 'path.messageLine0, path.messageLine1 { visibility: hidden; }'
----
 sequenceDiagram
-    participant P as Publisher
+    autonumber
+    actor P as Publisher
     participant D as Solana Devnet
-    participant A as Auditor
+    actor A as Auditor
+    participant V as Audit application
     participant E as Delivery application
-    P->>D: Initialize the registry with a signed transaction
-    P->>D: Register spec digest and verifier ID
-    P->>D: Append a versioned commitment
-    D->>D: Check signer, PDAs, owners, and version
-    A->>D: Read finalized chain and registry state
-    D-->>A: Genesis, ProgramData, and registry records
-    A->>A: Match executable, authority, and record pins
-    A->>E: Request exact delivery and opening
-    E-->>A: Encrypted bytes and private opening
-    A->>A: Match the commitment and audit the delivery off-chain
+    P->>D: Signed registry initialization
+    P->>D: Register spec hash and verifier ID
+    P->>D: Append versioned checkpoint
+    A->>V: Verify against trusted pins
+    V->>D: Fetch finalized program and records
+    D-->>V: Genesis, ProgramData, and records
+    V->>E: Request ciphertext and opening
+    E-->>V: Exact bytes and private opening
+    alt Pins, commitment, and delivery match
+        V-->>A: Accept the anchored delivery
+    else Any required check fails
+        V-->>A: Reject the anchored delivery
+    end
 ```
 
 The Rust program defines the account and instruction formats. The TypeScript registry package derives addresses, encodes instructions, and decodes records for the operator. Tests check the TypeScript ABI. A disposable validator checks the compiled Rust program. [Rust program](../programs/qubi-registry/) · [TypeScript registry package](../packages/registry/) · [Operator](../scripts/registry.ts) · [Operator tests](../tests/registry.test.ts) · [Local validator replay](../scripts/test-localnet.ts)
